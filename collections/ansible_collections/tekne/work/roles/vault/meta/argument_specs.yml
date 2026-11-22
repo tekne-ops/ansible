@@ -1,0 +1,150 @@
+---
+argument_specs:
+  main:
+    short_description: HashiCorp Vault TLS server container with persistent storage
+    description:
+      - Runs the official Vault image in server mode on the dockers network.
+      - Initialization and audit configuration are opt-in and never print credentials.
+    options:
+      vault_container_name:
+        description: Docker container name.
+        type: str
+        default: vault
+      vault_docker_image:
+        description: Official image pinned by digest.
+        type: str
+        default: hashicorp/vault:2.2.2@sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6
+      vault_docker_network:
+        description: Docker network created by tekne.common.docker.
+        type: str
+        default: dockers
+      vault_docker_ip:
+        description: Static address on the dockers network.
+        type: str
+        default: 192.168.75.15
+      vault_directory:
+        description: Parent directory for Vault configuration and persistent data.
+        type: str
+        default: /srv/docker/vault
+      vault_config_directory:
+        description: Host configuration directory mounted read-only.
+        type: str
+      vault_data_directory:
+        description: Host directory for encrypted Vault storage.
+        type: str
+      vault_log_directory:
+        description: Host directory for the optional file audit device.
+        type: str
+      vault_tls_directory:
+        description: Host staging directory for certificate files readable by Vault.
+        type: str
+      vault_container_user:
+        description: Numeric UID used by the official image.
+        type: str
+        default: '100'
+      vault_container_group:
+        description: Numeric GID used by the official image.
+        type: str
+        default: '1000'
+      vault_api_port:
+        description: Vault HTTPS API and UI port.
+        type: int
+        default: 8200
+      vault_cluster_port:
+        description: Vault cluster request-forwarding port.
+        type: int
+        default: 8201
+      vault_domain:
+        description: TLS DNS name for the Vault API.
+        type: str
+        default: vault.tekne.sv
+      vault_api_url:
+        description: Advertised HTTPS API address.
+        type: str
+      vault_cluster_url:
+        description: Advertised cluster address.
+        type: str
+      vault_ui:
+        description: Enable the Vault web UI.
+        type: bool
+        default: true
+      vault_log_level:
+        description: Operational log level.
+        type: str
+        default: info
+        choices: [trace, debug, info, warn, error]
+      vault_default_lease_ttl:
+        description: Default token and secret lease duration.
+        type: str
+        default: 168h
+      vault_max_lease_ttl:
+        description: Maximum token and secret lease duration.
+        type: str
+        default: 720h
+      vault_disable_mlock:
+        description: Disable memory locking; false is the secure default.
+        type: bool
+        default: false
+      vault_tls_cert_source:
+        description: Existing host full-chain certificate path.
+        type: str
+        default: /etc/letsencrypt/live/tekne.sv/fullchain.pem
+      vault_tls_key_source:
+        description: Existing host private-key path.
+        type: str
+        default: /etc/letsencrypt/live/tekne.sv/privkey.pem
+      vault_tls_cert_container_path:
+        description: Certificate path inside the container.
+        type: str
+        default: /vault/tls/fullchain.pem
+      vault_tls_key_container_path:
+        description: Private-key path inside the container.
+        type: str
+        default: /vault/tls/privkey.pem
+      vault_storage_path:
+        description: Filesystem storage path inside the container.
+        type: str
+        default: /vault/file
+      vault_cluster_name:
+        description: Vault cluster name used in telemetry.
+        type: str
+        default: tekne
+      vault_initialize:
+        description: Initialize a new server and securely persist initial credentials.
+        type: bool
+        default: false
+      vault_initialization_output:
+        description: Host path for the initial root token and unseal shares.
+        type: str
+      vault_initialization_key_shares:
+        description: Number of unseal key shares.
+        type: int
+        default: 5
+      vault_initialization_key_threshold:
+        description: Number of shares required to unseal.
+        type: int
+        default: 3
+      vault_audit_enabled:
+        description: Enable the file audit device after initialization and unseal.
+        type: bool
+        default: false
+      vault_admin_token:
+        description: Scoped administrator token used only for audit configuration.
+        type: str
+        no_log: true
+      vault_audit_path:
+        description: Audit log path inside the container.
+        type: str
+        default: /vault/logs/vault_audit.log
+      vault_audit_elide_list_responses:
+        description: Replace large LIST response keys with counts in audit logs.
+        type: bool
+        default: true
+      vault_wait_retries:
+        description: Listener wait retry budget.
+        type: int
+        default: 30
+      vault_wait_delay:
+        description: Seconds between listener retries.
+        type: int
+        default: 2

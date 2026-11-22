@@ -1,15 +1,16 @@
 # User Role
 
-Manages system users, passwords, SSH authorized keys, sudoers, and home-directory configuration for Arch Linux.
+Manages system users, passwords, SSH keys, sudoers, and home-directory configuration for Arch Linux.
 
 ## What It Does
 
 1. **Validates** that `user_password` is defined (e.g. from vault).
 2. **Creates users** from the `user_accounts` list (shell, group, groups, password).
 3. **Sets root password** when `user_manage_root_password` is true.
-4. **Installs SSH identity keys** from vault variables `id_rsa-<user>` and `id_rsa.pub-<user>` into `~/.ssh/`, and configures `authorized_keys` from the public key.
-5. **Deploys sudoers files** to `/etc/sudoers.d/` (e.g. `sudo_dvaliente`, `sudo_devops`).
-6. **Creates home directories** (e.g. `.config/systemd/user`, `.gnupg`, `.ssh`, `bin`) and copies dotfiles (`.bashrc`, `.vimrc`, `pikaur.conf`).
+4. **Installs SSH identity keys** from vault variables `id_rsa-<user>` and `id_rsa.pub-<user>` into `~/.ssh/`, normalizing them with the `tekne.common.openssh_identity` filter (joins split Base64 in public keys, restores PEM line breaks in private keys).
+5. **Configures authorized_keys** from the public key.
+6. **Deploys sudoers files** to `/etc/sudoers.d/` (e.g. `sudo_dvaliente`, `sudo_devops`).
+7. **Creates home directories** (e.g. `.config/systemd/user`, `.gnupg`, `.ssh`, `bin`) and copies dotfiles (`.bashrc`, `.vimrc`, `pikaur.conf`).
 
 ## Requirements
 

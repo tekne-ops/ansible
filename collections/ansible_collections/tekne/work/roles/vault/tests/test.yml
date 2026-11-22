@@ -1,0 +1,6 @@
+---
+- name: Test tekne.work.vault
+  hosts: localhost
+  remote_user: root
+  roles:
+    - role: tekne.work.vault

@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: MIT-0
+---
+# Supply a scoped administrator token through Ansible Vault or -e. This role
+# does not read the initial root token from disk or automatically unseal Vault.
+- name: Require a Vault administrator token for audit configuration
+  ansible.builtin.assert:
+    that:
+      - vault_admin_token | default('') | string | trim | length > 0
+    fail_msg: >-
+      Set vault_admin_token in Ansible Vault or -e after Vault is initialized
+      and unsealed. Use a scoped administrator token, not the initial root token.
+    quiet: true
+  no_log: true
+  tags:
+    - vault
+    - audit
+
+- name: Read configured Vault audit devices
+  ansible.builtin.uri:
+    url: "https://{{ vault_docker_ip }}:{{ vault_api_port }}/v1/sys/audit"
+    method: GET
+    validate_certs: false
+    headers:
+      X-Vault-Token: "{{ vault_admin_token }}"
+    status_code: 200
+  register: vault_audit_devices
+  no_log: true
+  tags:
+    - vault
+    - audit
+
+- name: Enable the Vault file audit device
+  ansible.builtin.uri:
+    url: "https://{{ vault_docker_ip }}:{{ vault_api_port }}/v1/sys/audit/file"
+    method: POST
+    validate_certs: false
+    headers:
+      X-Vault-Token: "{{ vault_admin_token }}"
+    body_format: json
+    body:
+      type: file
+      options:
+        file_path: "{{ vault_audit_path }}"
+        elide_list_responses: "{{ vault_audit_elide_list_responses }}"
+    status_code: 204
+  when: vault_audit_devices.json['file/'] is not defined
+  no_log: true
+  tags:
+    - vault
+    - audit

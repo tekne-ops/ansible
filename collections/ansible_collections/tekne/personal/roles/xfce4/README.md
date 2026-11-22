@@ -6,10 +6,11 @@ Installs XFCE4 desktop environment and related packages for Arch Linux. Optional
 
 1. **Reads hostname** from `/etc/hostname` and sets facts for the role.
 2. **Installs XFCE4** package groups and packages on all hosts (desktop, themes, portals, Xorg, bluetooth, first-boot apps).
-3. **On hosts in `xfce4_lightdm_hosts` (ASTER, YUGEN):** installs LightDM and slick-greeter, enables LightDM, and deploys `/etc/lightdm/lightdm.conf.d/50-xfce.conf` with the greeter and Xfce session.
-4. **User configuration** – creates per-user directories, copies portal config and the `minimal-grey2` window theme, and writes xfwm4 vertical sync (`vblank_mode=glx`, compositing and fullscreen unredirect on). ASTER also receives an ACPI media-key handler for `xfce4_acpi_user`.
-5. **LightDM hosts** also receive the tekne backgrounds and slick-greeter configuration.
-6. **Verifies** package and service state.
+3. **Enables Bluetooth** on all hosts (bluez is in xfce4_packages).
+4. **On hosts in `xfce4_lightdm_hosts` (ASTER, YUGEN):** installs LightDM and slick-greeter, enables LightDM, deploys `/etc/lightdm/lightdm.conf.d/50-xfce.conf` with the greeter and Xfce session, clones tekne-ops/backgrounds for slick-greeter, and removes unused greeters.
+5. **User configuration** – creates per-user directories, copies portal config and the `minimal-grey2` window theme, writes xfwm4 vertical sync (`vblank_mode=glx`, compositing and fullscreen unredirect on), sets XFCE session/sound/display defaults, and removes saved sessions. ASTER also receives an ACPI media-key handler for `xfce4_acpi_user`.
+6. **Removes** the COSMIC desktop portal and restores the package-owned GNOME Keyring portal definition if overwritten.
+7. **Verifies** package and service state.
 
 ## Requirements
 
@@ -26,8 +27,10 @@ ansible-galaxy collection install community.general
 |----------|---------|-------------|
 | `xfce4_packages` | See defaults | XFCE4 packages to install on all hosts |
 | `xfce4_lightdm_packages` | See defaults | LightDM packages for specific hosts |
-| `xfce4_lightdm_hosts` | ASTER, YUGEN | Hostnames that receive LightDM |
+| `xfce4_lightdm_hosts` | `[]` | Hostnames that receive LightDM |
 | `xfce4_lightdm_service` | `lightdm` | LightDM service name |
+| `xfce4_acpi_hosts` | `[]` | Hostnames that receive ACPI media-key handler (ASTER) |
+| `xfce4_acpi_user` | `dvaliente` | User that receives ACPI media-key events |
 
 ### XFCE4 Packages (all hosts)
 
@@ -69,13 +72,17 @@ None. The role reads the hostname from `/etc/hostname` and installs LightDM when
 | `config` | LightDM config file and user/portal config |
 | `service` | Service management |
 | `verify` | Verification tasks |
+| `backgrounds` | Background repository clone and sync |
+| `slick-greeter` | Slick greeter configuration |
+| `acpi` | ACPI media-key handler |
+| `portals` | Portal configuration |
 
 ## Host-Specific Behavior
 
-| Hostname | XFCE4 Packages | LightDM Packages | LightDM Service |
-|----------|----------------|------------------|-----------------|
-| ASTER, YUGEN | Installed | Installed | Enabled (stopped) |
-| Others | Installed | Skipped | Skipped |
+| Hostname | XFCE4 Packages | LightDM Packages | LightDM Service | ACPI Handler |
+|----------|----------------|------------------|-----------------|--------------|
+| ASTER, YUGEN | Installed | Installed | Enabled (stopped) | ASTER only |
+| Others | Installed | Skipped | Skipped | Skipped |
 
 ## License
 

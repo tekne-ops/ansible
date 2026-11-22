@@ -138,7 +138,7 @@
 
 - name: Install SSH identity keys from vault
   ansible.builtin.copy:
-    content: "{{ lookup('ansible.builtin.vars', item.1 ~ '-' ~ item.0.item.name) | trim }}\n"
+    content: "{{ lookup('ansible.builtin.vars', item.1 ~ '-' ~ item.0.item.name) | tekne.common.openssh_identity(item.1) }}\n"
     dest: "{{ item.0.ansible_facts.getent_passwd[item.0.item.name][4] }}/.ssh/{{ item.1 }}"
     owner: "{{ item.0.item.name }}"
     group: "{{ item.0.item.group | default(user_default_group) }}"
@@ -157,7 +157,7 @@
     user: "{{ item.name }}"
     state: present
     exclusive: "{{ item.ssh_exclusive | default(true) }}"
-    key: "{{ lookup('ansible.builtin.vars', 'id_rsa.pub-' ~ item.name) | trim }}"
+    key: "{{ lookup('ansible.builtin.vars', 'id_rsa.pub-' ~ item.name) | tekne.common.openssh_identity('id_rsa.pub') }}"
   loop: "{{ user_accounts }}"
   loop_control:
     label: "{{ item.name }}"

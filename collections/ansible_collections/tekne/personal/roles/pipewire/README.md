@@ -1,4 +1,4 @@
-# Pipewire Role
+# PipeWire Role
 
 Deploys PipeWire and WirePlumber user configuration on Arch Linux.
 
@@ -7,10 +7,11 @@ PipeWire itself is installed earlier, by pacstrap (`pipewire`, `pipewire-alsa`, 
 ## What It Does
 
 1. **Installs codec libraries** (`libldac`, `libfreeaptx`)
-2. **Creates user config directories** for each entry in `pipewire_users`
-3. **Deploys drop-ins** under `~/.config/pipewire/pipewire.conf.d` and `~/.config/wireplumber/wireplumber.conf.d`
-4. **Removes retired drop-ins** (`60-volume-boost.conf`, `99-ldac.conf`, `60-soft-limiter.conf`)
-5. **Restarts user services** when a config file changes and that user has a running session
+2. **Disables Intel Wi-Fi Bluetooth coexistence** (`bt_coex_active=0` in `/etc/modprobe.d/iwlwifi.conf`) to reduce A2DP dropouts
+3. **Creates user config directories** for each entry in `pipewire_users`
+4. **Deploys drop-ins** under `~/.config/pipewire/pipewire.conf.d` and `~/.config/wireplumber/wireplumber.conf.d`
+5. **Removes retired drop-ins** (`60-volume-boost.conf`, `99-ldac.conf`, `60-soft-limiter.conf`)
+6. **Restarts user services** when a config file changes and that user has a running session
 
 ## Requirements
 
@@ -48,7 +49,7 @@ Each `pipewire_users` entry:
 | `files/sink-eq06-sony.conf` | `~/.config/pipewire/pipewire.conf.d/sink-eq06.conf` when `hd660s_eq` is true |
 | `files/50-bluetooth-quality.conf` | `~/.config/wireplumber/wireplumber.conf.d/50-bluetooth-quality.conf` |
 
-`99-audio-quality.conf` sets a 48 kHz clock, allows 44.1–96 kHz, and uses resample quality 10.
+`99-audio-quality.conf` sets a 48 kHz clock, allows 44.1–96 kHz, and uses resample quality 10. Quantum is 1024 (deliberate quality tradeoff for HD 660S EQ).
 
 `50-bluetooth-quality.conf` keeps A2DP roles, disables headset-profile autoswitch, and asks for a 96 kHz link. LDAC is first in the codec list and set to `hq` (990 kbps). A device that cannot do 96 kHz negotiates a lower rate. Bluetooth nodes resample at quality 10, the same as other streams.
 

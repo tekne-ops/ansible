@@ -6,14 +6,14 @@ Depends on `tekne.common`, `amazon.aws`, `ansible.posix`, `community.docker`, an
 
 ## Roles
 
-- `bootstrap`
-- `gaming`
-- `gpu`
-- `kde`
-- `xfce4`
-- `pipewire`
-- `onedrive`
-- `gerbera`
-- `repotekne`
-- `hermes`
-- `n8n`
+- `bootstrap` — Post-install: packages, OneDrive sync/cleanup, symlinks, Bluetooth, XFCE settings
+- `gaming` — Gaming packages, GameMode, MangoHud, gamescope, Wine/Proton, NTSync, X-session launcher
+- `gpu` — GPU drivers (NVIDIA discrete, hybrid PRIME, Intel/Mesa) with power management
+- `kde` — KDE Plasma desktop (alternative to XFCE)
+- `xfce4` — XFCE4 desktop, LightDM, themes, portals, backgrounds
+- `pipewire` — PipeWire/WirePlumber user config, Bluetooth codecs, HD 660S EQ
+- `onedrive` — OneDrive client install/config (opt-in via `onedrive_hosts`)
+- `gerbera` — Gerbera UPnP media server container
+- `repotekne` — Tekne package repository container
+- `hermes` — EC2 instance provisioning and configuration
+- `n8n` — n8n workflow automation container

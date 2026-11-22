@@ -13,8 +13,9 @@ inventories/personal/    workstations and THEMIS, including the encrypted vault
 inventories/work/        Kubernetes cluster
 playbooks/personal/      local personal entrypoints
 playbooks/work/          work entrypoints
-install/                 Arch installer
+install/                 Arch installer and profile definitions
 scripts/vault-pass-client.sh
+tests/                   repository layout and hardening tests
 ```
 
 `tekne.common` does not depend on the other two collections. `tekne.personal` and `tekne.work` depend on `tekne.common` and do not depend on each other. The personal server playbook calls `tekne.work` roles for THEMIS.
@@ -68,3 +69,25 @@ From the repo root on a live ISO:
 ```
 
 The installer copies this checkout into the target. It does not clone a second collections repository.
+
+Host profiles are defined in `install/profiles/hosts.json` (single source of truth). The installer uses `install/lib/tekne_profiles.py` to load them into bash associative arrays.
+
+## Testing
+
+```bash
+python3 install/tests/test_profiles.py
+python3 install/tests/test_render_autoinstall.py
+python3 tests/test_layout.py
+python3 tests/test_hardening.py
+```
+
+## Hosts
+
+| Host | Type | Notes |
+|------|------|-------|
+| THEMIS | Server | Docker, libvirt, Consul, Jenkins, Vault, HAProxy, Gerbera, repotekne |
+| ASTER | Laptop | Hybrid Intel+NVIDIA, XFCE, LightDM, gaming |
+| YUGEN | Desktop | Discrete NVIDIA, XFCE, LightDM, gaming, Docker, libvirt |
+| KVM | VM | Intel/Mesa, minimal workstation |
+
+ASTER and YUGEN do not install OneDrive (`onedrive_hosts: []`).

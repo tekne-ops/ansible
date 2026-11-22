@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 COLLECTIONS = ROOT / "collections" / "ansible_collections" / "tekne"
-CONTAINER_ROLES = ("consul", "gerbera", "haproxy", "jenkins", "n8n", "repotekne")
+CONTAINER_ROLES = ("consul", "gerbera", "haproxy", "jenkins", "n8n", "repotekne", "vault")
 
 
 def role_dir(name: str) -> Path:

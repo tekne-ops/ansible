@@ -1,0 +1,137 @@
+# SPDX-License-Identifier: MIT-0
+---
+- name: Create Vault directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ root if item.path == vault_directory else vault_container_user }}"
+    group: "{{ root if item.path == vault_directory else vault_container_group }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ vault_directory }}", mode: "0751" }
+    - { path: "{{ vault_config_directory }}", mode: "0700" }
+    - { path: "{{ vault_data_directory }}", mode: "0700" }
+    - { path: "{{ vault_log_directory }}", mode: "0700" }
+    - { path: "{{ vault_tls_directory }}", mode: "0700" }
+  loop_control:
+    label: "{{ item.path }}"
+  tags:
+    - vault
+    - config
+
+- name: Require Vault TLS certificate files
+  ansible.builtin.stat:
+    path: "{{ item }}"
+    follow: true
+  loop:
+    - "{{ vault_tls_cert_source }}"
+    - "{{ vault_tls_key_source }}"
+  register: vault_tls_files
+  failed_when: not item.stat.exists or not item.stat.isreg
+  tags:
+    - vault
+    - config
+    - tls
+
+- name: Copy Vault TLS material for the container user
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    remote_src: true
+    owner: "{{ vault_container_user }}"
+    group: "{{ vault_container_group }}"
+    mode: "0600"
+  loop:
+    - src: "{{ vault_tls_cert_source }}"
+      dest: "{{ vault_tls_directory }}/fullchain.pem"
+    - src: "{{ vault_tls_key_source }}"
+      dest: "{{ vault_tls_directory }}/privkey.pem"
+  diff: false
+  notify: Restart Vault container
+  tags:
+    - vault
+    - config
+    - tls
+
+- name: Deploy Vault server configuration
+  ansible.builtin.template:
+    src: vault.hcl.j2
+    dest: "{{ vault_config_directory }}/vault.hcl"
+    owner: "{{ vault_container_user }}"
+    group: "{{ vault_container_group }}"
+    mode: "0600"
+  notify: Restart Vault container
+  tags:
+    - vault
+    - config
+
+- name: Create and start Vault container
+  community.docker.docker_container:
+    name: "{{ vault_container_name }}"
+    image: "{{ vault_docker_image }}"
+    command:
+      - server
+    state: started
+    restart_policy: unless-stopped
+    cap_add:
+      - IPC_LOCK
+    ulimits:
+      - memlock:-1:-1
+    networks:
+      - name: "{{ vault_docker_network }}"
+        ipv4_address: "{{ vault_docker_ip }}"
+    volumes:
+      - "{{ vault_config_directory }}:/vault/config:ro"
+      - "{{ vault_data_directory }}:{{ vault_storage_path }}"
+      - "{{ vault_log_directory }}:/vault/logs"
+      - "{{ vault_tls_directory }}:/vault/tls:ro"
+    env:
+      VAULT_ENABLE_FILE_PERMISSIONS_CHECK: "true"
+    comparisons:
+      image: strict
+      networks: strict
+      volumes: strict
+  tags:
+    - vault
+    - docker
+
+- name: Flush Vault handlers before checking the API
+  ansible.builtin.meta: flush_handlers
+  tags:
+    - vault
+
+- name: Wait for Vault TLS listener
+  ansible.builtin.wait_for:
+    host: "{{ vault_docker_ip }}"
+    port: "{{ vault_api_port }}"
+    timeout: "{{ vault_wait_retries * vault_wait_delay }}"
+  delegate_to: localhost
+  tags:
+    - vault
+    - verify
+
+- name: Check Vault initialization status
+  ansible.builtin.uri:
+    url: "https://{{ vault_docker_ip }}:{{ vault_api_port }}/v1/sys/init"
+    method: GET
+    validate_certs: false
+    status_code: 200
+  register: vault_init_status
+  no_log: true
+  tags:
+    - vault
+    - verify
+
+- name: Include Vault initialization tasks
+  ansible.builtin.import_tasks: initialize.yml
+  when: vault_initialize | bool
+  tags:
+    - vault
+    - init
+
+- name: Include Vault audit configuration tasks
+  ansible.builtin.import_tasks: audit.yml
+  when: vault_audit_enabled | bool
+  tags:
+    - vault
+    - audit

@@ -106,7 +106,7 @@
 
 - name: Install Hermes SSH identity keys from vault
   ansible.builtin.copy:
-    content: "{{ lookup('ansible.builtin.vars', item.1 ~ '-' ~ item.0.name) | trim }}\n"
+    content: "{{ lookup('ansible.builtin.vars', item.1 ~ '-' ~ item.0.name) | tekne.common.openssh_identity(item.1) }}\n"
     dest: "/home/{{ item.0.name }}/.ssh/{{ item.1 }}"
     owner: "{{ item.0.name }}"
     group: "{{ item.0.name }}"
@@ -122,7 +122,7 @@
 - name: Configure Hermes authorized SSH keys from vault
   ansible.posix.authorized_key:
     user: "{{ item.name }}"
-    key: "{{ lookup('ansible.builtin.vars', 'id_rsa.pub-' ~ item.name) | trim }}"
+    key: "{{ lookup('ansible.builtin.vars', 'id_rsa.pub-' ~ item.name) | tekne.common.openssh_identity('id_rsa.pub') }}"
     exclusive: true
     state: present
   loop: "{{ hermes_users }}"

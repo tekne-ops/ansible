@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: MIT-0
+---
+# This file runs only when vault_initialize is explicitly enabled. Never print
+# initialization output: it contains the root token and unseal key shares.
+- name: Refuse to initialize an existing Vault server
+  ansible.builtin.assert:
+    that:
+      - not (vault_init_status.json.initialized | bool)
+    fail_msg: >-
+      Vault is already initialized. Set vault_initialize=false; the role will
+      not reinitialize storage or replace the existing root token.
+  tags:
+    - vault
+    - init
+
+- name: Validate Vault initialization threshold
+  ansible.builtin.assert:
+    that:
+      - vault_initialization_key_shares | int >= 1
+      - vault_initialization_key_threshold | int >= 1
+      - vault_initialization_key_threshold | int <= vault_initialization_key_shares | int
+    fail_msg: Vault key threshold must be between 1 and key_shares.
+  tags:
+    - vault
+    - init
+
+- name: Initialize Vault server
+  ansible.builtin.uri:
+    url: "https://{{ vault_docker_ip }}:{{ vault_api_port }}/v1/sys/init"
+    method: PUT
+    validate_certs: false
+    body_format: json
+    body:
+      secret_shares: "{{ vault_initialization_key_shares }}"
+      secret_threshold: "{{ vault_initialization_key_threshold }}"
+    status_code: 200
+  register: vault_initialization_response
+  no_log: true
+  diff: false
+  tags:
+    - vault
+    - init
+
+- name: Store Vault initial credentials securely on the host
+  ansible.builtin.copy:
+    content: "{{ vault_initialization_response.json | to_json }}"
+    dest: "{{ vault_initialization_output }}"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  diff: false
+  tags:
+    - vault
+    - init
+
+- name: Warn that Vault remains sealed
+  ansible.builtin.debug:
+    msg: >-
+      Vault is initialized and remains sealed. Securely distribute the unseal
+      shares from {{ vault_initialization_output }}, unseal Vault with the
+      required threshold, and remove the root token from operational use after
+      creating a scoped administrator. Do not commit this file.
+  tags:
+    - vault
+    - init

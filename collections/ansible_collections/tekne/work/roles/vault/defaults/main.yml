@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: MIT-0
+---
+# HashiCorp Vault single-node secrets server on THEMIS.
+vault_container_name: vault
+vault_docker_image: hashicorp/vault:2.2.2@sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6
+vault_docker_network: dockers
+vault_docker_ip: 192.168.75.15
+
+vault_directory: /srv/docker/vault
+vault_config_directory: "{{ vault_directory }}/config"
+vault_data_directory: "{{ vault_directory }}/file"
+vault_log_directory: "{{ vault_directory }}/logs"
+vault_tls_directory: "{{ vault_directory }}/tls"
+# Official image IDs. The entrypoint also drops root to this account.
+vault_container_user: "100"
+vault_container_group: "1000"
+
+vault_api_port: 8200
+vault_cluster_port: 8201
+vault_domain: vault.tekne.sv
+vault_api_url: "https://{{ vault_domain }}:{{ vault_api_port }}"
+vault_cluster_url: "https://{{ vault_docker_ip }}:{{ vault_cluster_port }}"
+vault_ui: true
+vault_log_level: info
+vault_default_lease_ttl: 168h
+vault_max_lease_ttl: 720h
+vault_disable_mlock: false
+
+# Stage the certificate chain and private key with restricted ownership so
+# Vault's optional file-permission check accepts them. Ansible never logs key content.
+vault_tls_cert_source: /etc/letsencrypt/live/tekne.sv/fullchain.pem
+vault_tls_key_source: /etc/letsencrypt/live/tekne.sv/privkey.pem
+vault_tls_cert_container_path: /vault/tls/fullchain.pem
+vault_tls_key_container_path: /vault/tls/privkey.pem
+
+# File storage is durable but does not provide HA. Back up the host data
+# directory while Vault is sealed or with a filesystem-consistent snapshot.
+vault_storage_path: /vault/file
+vault_cluster_name: tekne
+
+# Initialization is opt-in because it creates unseal/recovery material and an
+# initial root token. The role stores the JSON response mode 0600 on the host,
+# never logs it, and does not automatically unseal or enable secrets engines.
+vault_initialize: false
+vault_initialization_output: "{{ vault_directory }}/initial-credentials.json"
+vault_initialization_key_shares: 5
+vault_initialization_key_threshold: 3
+
+# Enable a file audit device only after initialization and unseal. Two audit
+# devices are recommended for production so a logging failure cannot block all
+# requests. A second, independent destination must be configured separately.
+vault_audit_enabled: false
+vault_admin_token: null
+vault_audit_path: /vault/logs/vault_audit.log
+vault_audit_elide_list_responses: true
+
+vault_wait_retries: 30
+vault_wait_delay: 2

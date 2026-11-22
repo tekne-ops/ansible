@@ -1,12 +1,13 @@
 # GPU Role
 
-Installs GPU drivers based on hostname. YUGEN gets discrete NVIDIA drivers. ASTER gets hybrid Intel plus NVIDIA, including PRIME. THEMIS, KVM, and HEPHAESTUS get Intel/Mesa.
+Installs GPU drivers and configures power management based on hostname. YUGEN gets discrete NVIDIA drivers with performance tuning. ASTER gets hybrid Intel plus NVIDIA, including PRIME. THEMIS, KVM, and HEPHAESTUS get Intel/Mesa.
 
 ## What It Does
 
 1. **Detects GPU type** from the hostname lists (`nvidia`, `hybrid`, or `intel`)
 2. **Installs the matching drivers**
-3. **Verifies installation** of those packages
+3. **On discrete NVIDIA hosts** (YUGEN): writes `/etc/modprobe.d/nvidia.conf` with `NVreg_UsePageAttributeTable=1` and `NVreg_PreserveVideoMemoryAllocations=1` (when suspend units exist); enables nvidia-persistenced, nvidia-suspend, nvidia-hibernate, and nvidia-resume units
+4. **Verifies installation** of those packages
 
 ## Requirements
 
@@ -21,9 +22,9 @@ ansible-galaxy collection install community.general
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `gpu_nvidia_hostnames` | `YUGEN` | Discrete NVIDIA hosts |
-| `gpu_hybrid_hostnames` | `ASTER` | Hybrid Intel iGPU plus NVIDIA dGPU hosts |
-| `gpu_intel_hostnames` | `THEMIS`, `HEPHAESTUS`, `KVM` | Intel/Mesa hosts |
+| `gpu_nvidia_hostnames` | `[]` | Discrete NVIDIA hosts (YUGEN) |
+| `gpu_hybrid_hostnames` | `[]` | Hybrid Intel iGPU plus NVIDIA dGPU hosts (ASTER) |
+| `gpu_intel_hostnames` | `[]` | Intel/Mesa hosts (THEMIS, KVM, HEPHAESTUS) |
 | `gpu_nvidia_packages` | See defaults | NVIDIA packages for YUGEN and ASTER |
 | `gpu_hybrid_extra_packages` | `nvidia-prime` | Extra packages for hybrid hosts |
 | `gpu_intel_packages` | See defaults | Intel/Mesa packages for Intel and hybrid hosts |
@@ -38,7 +39,7 @@ Discrete NVIDIA hosts also get `/etc/modprobe.d/nvidia.conf` (`NVreg_UsePageAttr
 
 ### Intel/Mesa Packages (THEMIS, KVM, HEPHAESTUS, and ASTER)
 
-- mesa, lib32-mesa, vulkan-intel, lib32-vulkan-intel
+- mesa, lib32-mesa, vulkan-intel, lib32-vulkan-intel, intel-media-driver
 
 ## Dependencies
 
@@ -67,7 +68,7 @@ None. The role classifies the hostname as `nvidia`, `hybrid`, or `intel` using `
 
 | Hostname | GPU Type | Packages Installed |
 |----------|----------|-------------------|
-| YUGEN | NVIDIA | NVIDIA/TKG packages |
+| YUGEN | NVIDIA | NVIDIA/TKG packages + modprobe tuning + persistenced |
 | ASTER | Hybrid | NVIDIA/TKG, Intel/Mesa, and `nvidia-prime` |
 | THEMIS, KVM, HEPHAESTUS | Intel/Mesa | Mesa and Vulkan packages |
 

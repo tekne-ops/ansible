@@ -1,29 +1,33 @@
 # OneDrive Role
 
-Installs and configures the abraunegg OneDrive client for `onedrive_owner`.
+Installs and configures the abraunegg OneDrive client for `onedrive_owner`. Only runs on hosts in `onedrive_hosts`.
 
 ## What It Does
 
-1. **Installs OneDrive and notification support** (`onedrive-abraunegg`, `libnotify`)
-2. **Creates the owner's config directory** (`~/.config/onedrive`)
-3. **Creates sync directory** (`/srv/OneDrive`) owned by `dvaliente`
-4. **Copies config file and `sync_list`** to dvaliente's config directory. GUI notifications and per-file action notifications are enabled; one remote change is enough to notify.
-5. **Verifies installation** and configuration, including that the executable
-   is linked to `libnotify` (the package was built with GUI support)
+1. **Decides** whether this host installs OneDrive based on `onedrive_hosts` membership
+2. **Installs OneDrive and notification support** (`onedrive-abraunegg`, `libnotify`)
+3. **Creates the owner's config directory** (`~/.config/onedrive`)
+4. **Creates sync directory** (`/srv/OneDrive`) owned by `dvaliente`
+5. **Copies config file and `sync_list`** to dvaliente's config directory. GUI notifications and per-file action notifications are enabled; one remote change is enough to notify.
+6. **Verifies installation** and configuration, including that the executable is linked to `libnotify` (the package was built with GUI support)
+
+ASTER and YUGEN set `onedrive_hosts: []` so this role skips installation and configuration on those hosts.
 
 ## Requirements
 
 - `community.general` collection (for `pacman` module)
+- `ansible.posix` collection (for `acl` module)
 - `onedrive_owner` must already exist.
 
 ```bash
-ansible-galaxy collection install community.general
+ansible-galaxy collection install community.general ansible.posix
 ```
 
 ## Role Variables
 
 | Variable | Default | Description |
 |----------|---------|-------------|
+| `onedrive_hosts` | `[]` | Hosts that install and configure OneDrive; empty skips all tasks |
 | `onedrive_package` | `onedrive-abraunegg` | OneDrive package to install |
 | `onedrive_owner` | `dvaliente` | Owner of the sync directory |
 | `onedrive_group` | `users` | Group of the sync directory |

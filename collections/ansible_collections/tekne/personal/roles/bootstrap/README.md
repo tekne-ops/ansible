@@ -1,23 +1,23 @@
 # Bootstrap Role
 
-Post-install bootstrap: installs extra packages, runs OneDrive first sync (with interactive auth), creates symlinks from OneDrive to home, configures Bluetooth, and applies XFCE desktop settings (wallpaper, themes, fonts, shortcuts).
+Post-install bootstrap for workstations. Installs extra packages, optionally runs OneDrive first sync and home symlinks, configures Bluetooth, and applies XFCE desktop settings.
 
 ## What It Does
 
 **Execution order:**
 
 1. **Network check** – Waits for connectivity (ping archlinux.org) before packages.
-2. **Package installation** – Installs `bootstrap_packages` via pacman (e.g. Chrome, Zoom, VS Code, Cursor, gaming/office apps). Verifies installation.
-3. **OneDrive sync and desktop startup** (`tasks/onedrive_sync.yml`) – If `~/.config/onedrive/items.sqlite3` does not exist: runs the first sync with `--resync --resync-auth` (required because `sync_list` is already installed) inside a pseudo-terminal so the device-login prompt is flushed to the log, **pauses for user to authenticate** with Microsoft, and waits for sync to finish. Installs an XFCE autostart helper that waits for `org.freedesktop.Notifications` before starting the user `onedrive.service`. Boot-time service enablement and lingering are disabled so the client cannot cache “notification service unavailable” before login. If the database already exists but `.sync_list.hash` is still the client's `initial-hash` sentinel, runs the same repair resync.
-4. **Symlinks** (`tasks/symlinks.yml`) – Ensures parent dirs exist; for each entry in `bootstrap_symlinks`, creates a symlink from OneDrive path to home path (only if source exists). Sets `~/.ssh` to mode 0700. Runs `bootstrap_cursor_restore` as `bootstrap_user`. Skips and warns when a symlink source is missing.
-5. **Bluetooth** (`tasks/bluetooth.yml`) – When `/etc/bluetooth/main.conf` exists, applies `bootstrap_bluetooth_config` (lineinfile) and notifies `restart bluetooth`.
-6. **XFCE** (`tasks/xfce.yml`) – Configures desktop for `bootstrap_user`: wallpaper per monitor, cursor/GTK/WM/icon themes, keyboard shortcuts (Super+t terminal, Super+b browser), workspace count, Smooth event sounds, fonts, predictable sessions (`SaveOnExit=false`), fullscreen compositor unredirect, and automatic display extension/profile activation. Uses `xfconf-query` against the active user session.
+    10|2. **Package installation** – Installs `bootstrap_packages` via pacman (e.g. Chrome, Zoom, VS Code, Cursor, gaming/office apps). Verifies installation.
+3. **OneDrive sync and desktop startup** (`tasks/onedrive_sync.yml`) – Only runs on hosts in `onedrive_hosts`. ASTER and YUGEN set `onedrive_hosts: []` so OneDrive install, sync, autostart, and home links are skipped. If `~/.config/onedrive/items.sqlite3` does not exist: runs the first sync with `--resync --resync-auth` inside a pseudo-terminal so the device-login prompt is flushed to the log, pauses for user authentication, and waits for sync to finish. If the database exists but `.sync_list.hash` is the `initial-hash` sentinel, runs the same repair resync. Disables boot-time service enablement and lingering so the client cannot cache "notification service unavailable" before login.
+4. **OneDrive cleanup** – On hosts not in `onedrive_hosts`: removes autostart files, stops and disables the user `onedrive.service` if present.
+5. **Symlinks** (`tasks/symlinks.yml`) – Only on hosts in `onedrive_hosts`: creates symlinks from OneDrive paths to home paths (only if source exists). Runs `bootstrap_cursor_restore` as `bootstrap_user`. Skips and warns when a symlink source is missing.
+6. **Bluetooth** (`tasks/bluetooth.yml`) – When `/etc/bluetooth/main.conf` exists, applies `bootstrap_bluetooth_config` (lineinfile) and notifies `restart bluetooth`.
+7. **XFCE** (`tasks/xfce.yml`) – Configures desktop for `bootstrap_user`: wallpaper per monitor, cursor/GTK/WM/icon themes, keyboard shortcuts (Super+t terminal, Super+b browser), workspace count, Smooth event sounds, fonts, predictable sessions (`SaveOnExit=false`), fullscreen compositor unredirect, and automatic display extension/profile activation. Uses `xfconf-query` against the active user session.
 
 ## Requirements
 
 - `tekne.common.user` run first (users exist).
-- OneDrive client installed and configured (`tekne.personal.onedrive`).
-- For OneDrive sync: `bootstrap_user`, `bootstrap_onedrive_config_dir`, `bootstrap_onedrive_binary`; first sync is **interactive** (pause for auth).
+- For OneDrive sync: `onedrive_hosts` must include the hostname, `bootstrap_user`, `bootstrap_onedrive_config_dir`, `bootstrap_onedrive_binary`; first sync is **interactive** (pause for auth).
 - For XFCE: an XFCE session and display. Tasks resolve `bootstrap_user` through `getent` and use that account's runtime directory.
 
 ## Role Variables
@@ -29,6 +29,7 @@ Post-install bootstrap: installs extra packages, runs OneDrive first sync (with 
 | `bootstrap_user` | `dvaliente` | User for OneDrive sync and XFCE config |
 | `bootstrap_group` | `users` | User's group |
 | `bootstrap_home` | `/home/{{ bootstrap_user }}` | Home directory |
+| `onedrive_hosts` | `[]` | Hosts that install and configure OneDrive; empty skips sync, autostart, and home links |
 | `bootstrap_onedrive` | `/srv/OneDrive` | OneDrive sync directory |
 | `bootstrap_onedrive_config_dir` | `{{ bootstrap_home }}/.config/onedrive` | OneDrive config dir (config file inside) |
 | `bootstrap_onedrive_binary` | `/usr/bin/onedrive` | OneDrive binary |
@@ -45,7 +46,7 @@ Post-install bootstrap: installs extra packages, runs OneDrive first sync (with 
 | `bootstrap_xfce_monospace_font` | `Monospace 11` | Monospace font |
 | `bootstrap_xfce_font_rgba` | `rgb` | Font RGBA |
 | `bootstrap_xfce_workspace_count` | `1` | Workspace count |
-| `bootstrap_xfce_skip_if_no_display` | `true` | Skip XFCE when no display (behavior may depend on `xfce_display_available`) |
+| `bootstrap_xfce_skip_if_no_display` | `true` | Skip XFCE when no display |
 | `bootstrap_packages` | See below | Pacman packages to install |
 | `bootstrap_cursor_restore` | `/srv/code/tekne/bash/bin/restore-cursor` | Script that restores Cursor configuration |
 
@@ -61,7 +62,7 @@ Post-install bootstrap: installs extra packages, runs OneDrive first sync (with 
 
 | File | Purpose |
 |------|---------|
-| `main.yml` | Network wait, package install, include onedrive_sync, symlinks, bluetooth, xfce |
+| `main.yml` | Network wait, package install, OneDrive sync/cleanup, symlinks, bluetooth, xfce |
 | `onedrive_sync.yml` | First sync (with pause for auth), desktop-aware user service startup |
 | `symlinks.yml` | Create symlinks from `bootstrap_symlinks`, keep `~/.ssh` at mode 0700, run `restore-cursor` |
 | `bluetooth.yml` | lineinfile on `/etc/bluetooth/main.conf`, notify restart bluetooth |
@@ -82,7 +83,7 @@ Typical links (customize via `bootstrap_symlinks`): OneDrive/Documents → ~/Doc
 | `bootstrap` | All bootstrap tasks |
 | `network` | Network wait |
 | `packages` | Package install and verify |
-| `onedrive` | OneDrive sync and service |
+| `onedrive` | OneDrive sync, cleanup, and service |
 | `sync` | First sync and auth pause |
 | `service` | OneDrive XFCE autostart and user-service lifecycle |
 | `symlinks` | Symlink creation and SSH permissions |
@@ -97,7 +98,7 @@ Typical links (customize via `bootstrap_symlinks`): OneDrive/Documents → ~/Doc
 | `sounds` | Input/event sounds |
 | `fonts` | Font and RGBA |
 | `verify` | Package verification |
-
+   100|
 ## Example Playbook
 
 Tekne playbooks set `bootstrap_xfce_monitors` from `inventories/personal/host_vars`. ASTER uses `eDP-1` and `DP-1-1`. YUGEN uses `DP-1`, `DP-2`, and `DP-3`.
@@ -116,18 +117,16 @@ Tekne playbooks set `bootstrap_xfce_monitors` from `inventories/personal/host_va
 ## Notes
 
 - **OneDrive first sync** pauses for user authentication; follow on-screen URL/code steps.
-- OneDrive monitor mode starts only in XFCE after the notification service is
-  available. The user service is intentionally not enabled at
-  `default.target`, and lingering is intentionally disabled.
+- OneDrive is disabled on ASTER and YUGEN via `onedrive_hosts: []`.
+- OneDrive monitor mode starts only in XFCE after the notification service is available. The user service is intentionally not enabled at `default.target`, and lingering is intentionally disabled.
 - Symlinks are created only when the **source** exists; missing sources are reported and skipped.
-- XFCE tasks resolve `bootstrap_user` through `getent` and use that account's
-  runtime directory; no fixed UID is assumed.
+- XFCE tasks resolve `bootstrap_user` through `getent` and use that account's runtime directory; no fixed UID is assumed.
 - Ensure a `restart bluetooth` handler exists in the play (the `os` role provides it).
 
 ## License
 
 MIT-0
-
+   130|
 ## Author
 
 dvaliente

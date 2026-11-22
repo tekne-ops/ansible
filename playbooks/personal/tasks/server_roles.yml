@@ -59,6 +59,11 @@
     name: tekne.work.jenkins
   tags: [jenkins]
 
+- name: Configure Vault
+  ansible.builtin.import_role:
+    name: tekne.work.vault
+  tags: [vault]
+
 - name: Configure Hermes
   ansible.builtin.import_role:
     name: tekne.personal.hermes

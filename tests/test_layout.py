@@ -23,7 +23,7 @@ PERSONAL = {
     "hermes",
     "n8n",
 }
-WORK = {"k8s", "consul", "jenkins", "haproxy"}
+WORK = {"k8s", "consul", "jenkins", "haproxy", "vault"}
 EXPECTED = {"common": COMMON, "personal": PERSONAL, "work": WORK}
 
 ROLE_FQCN = re.compile(r"tekne\.(common|personal|work)\.[a-z0-9_]+")

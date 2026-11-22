@@ -1,0 +1,20 @@
+---
+galaxy_info:
+  author: dvaliente
+  description: HashiCorp Vault TLS server container with persistent storage and opt-in initialization
+  namespace: tekne
+  role_name: vault
+  license: MIT
+  min_ansible_version: 2.19.0
+  standalone: false
+  platforms:
+    - name: ArchLinux
+      versions:
+        - all
+  galaxy_tags:
+    - archlinux
+    - vault
+    - docker
+collections:
+  - community.docker
+dependencies: []

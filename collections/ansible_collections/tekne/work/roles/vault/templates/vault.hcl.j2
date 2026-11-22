@@ -1,0 +1,19 @@
+# Managed by tekne.work.vault
+ui             = {{ vault_ui | bool | lower }}
+api_addr       = "{{ vault_api_url }}"
+cluster_addr   = "{{ vault_cluster_url }}"
+cluster_name   = "{{ vault_cluster_name }}"
+disable_mlock  = {{ vault_disable_mlock | bool | lower }}
+log_level      = "{{ vault_log_level }}"
+default_lease_ttl = "{{ vault_default_lease_ttl }}"
+max_lease_ttl     = "{{ vault_max_lease_ttl }}"
+
+storage "file" {
+  path = "{{ vault_storage_path }}"
+}
+
+listener "tcp" {
+  address       = "0.0.0.0:{{ vault_api_port }}"
+  tls_cert_file = "{{ vault_tls_cert_container_path }}"
+  tls_key_file  = "{{ vault_tls_key_container_path }}"
+}
