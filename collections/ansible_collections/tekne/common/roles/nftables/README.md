@@ -6,6 +6,8 @@ Installs nftables and writes `/etc/nftables.conf` from one of three policies:
 - `workstation-docker.conf` when the hostname is in `nftables_docker_hosts` and is not a server host
 - `workstation.conf` otherwise
 
+Docker hosts also receive `/etc/systemd/system/nftables.service.d/docker-preserve.conf` to retain Docker-managed tables during firewall reloads. The drop-in is removed on non-Docker hosts.
+
 Server and Docker policies allow the ICMPv6 types SLAAC needs and DHCPv6 replies. The workstation policy allows DHCPv6 replies. During the Arch install chroot the service is enabled and left stopped.
 
 Membership lists are empty unless a play sets them. Tekne playbooks load `inventories/personal/host_vars/<HOSTNAME>.yml`.
@@ -20,4 +22,4 @@ Membership lists are empty unless a play sets them. Tekne playbooks load `invent
 
 ## Tags
 
-`nftables`, `packages`, `config`
+`nftables`, `packages`, `config`, `systemd`

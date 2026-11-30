@@ -31,11 +31,10 @@ argument_specs:
         type: str
         default: /srv/OneDrive
       bootstrap_onedrive_config_dir:
-        description:
-          - 'OneDrive config directory (config file: <this_dir>/config). Overridden in vars to /home/dvaliente/.config/onedrive so sync and service use'
-          - that config.
+        description: OneDrive configuration directory. Defaults to .config/onedrive under bootstrap_home.
         required: false
         type: str
+        default: "{{ bootstrap_home }}/.config/onedrive"
       bootstrap_onedrive_binary:
         description: OneDrive binary path.
         required: false
@@ -51,6 +50,11 @@ argument_specs:
         required: false
         type: int
         default: 3600
+      bootstrap_onedrive_interactive:
+        description: Pause for Microsoft device login during the dedicated authentication play. Normal convergence does not pause.
+        required: false
+        type: bool
+        default: false
       bootstrap_onedrive_auth_log:
         description: Temporary log used to display device-authentication instructions.
         required: false
@@ -65,13 +69,11 @@ argument_specs:
         required: false
         type: str
       bootstrap_xfce_monitors:
-        description: Monitor names for wallpaper configuration (host-specific).
+        description: Monitor names for wallpaper configuration. Personal host profiles supply the real outputs.
         required: false
         type: list
         elements: str
-        default:
-          - eDP-1
-          - DP-1-1
+        default: []
       bootstrap_xfce_cursor_theme:
         description: The xfce cursor theme value for the bootstrap role.
         required: false

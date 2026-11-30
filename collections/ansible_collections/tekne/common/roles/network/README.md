@@ -4,13 +4,13 @@ Configures systemd-networkd, systemd-resolved DNS policy, an optional bridge, op
 
 ## What It Does
 
-1. **Workstation (ASTER, YUGEN)** – ASTER gets `80-wifi-station.network`. ASTER and YUGEN get `89-ethernet.network`; a host that is not in `network_wifi_hosts` has the Wi-Fi unit removed. Enables systemd-networkd and resolved; disables acpid. ASTER installs and enables iwd, tlp, thermald, and bolt, and connects to WiFi. Bluetooth is enabled by the XFCE role after `bluez` is installed, which covers YUGEN as well as ASTER.
+1. **Workstations (ASTER, YUGEN, KVM)** – ASTER gets `80-wifi-station.network`. ASTER, YUGEN, and KVM get `89-ethernet.network`; a host outside `network_wifi_hosts` has the Wi-Fi unit removed. Enables systemd-networkd and resolved; disables acpid. ASTER installs and enables iwd, Bluetooth, tlp, thermald, and bolt, and connects to Wi-Fi.
 2. **THEMIS** – Deploys `25-br0` netdev/network units and `sshd_config.d/ssh.conf`.
 3. **DNS** – One resolved drop-in, `95-dns.conf`. Strict DoT (`DNSOverTLS=yes`) on every host, including ASTER. Resolvers are bare addresses: Cloudflare for Families (`1.1.1.3`), then AdGuard (`94.140.14.14`, `94.140.15.15`). DHCP and IPv6 router-advertisement DNS are ignored (`UseDNS=no`, `DNSDefaultRoute=no`). `FallbackDNS=` clears systemd's compiled-in plaintext list. `LLMNR=no`. `StaleRetentionSec=30min` keeps expired cache entries usable during a short outage. `Domains` includes the search suffix `tekne.sv` and the default route `~.`.
 4. **IPv6** – Managed links accept router advertisements (SLAAC) and still use DHCPv4. Wi-Fi and Ethernet use IPv6 privacy extensions. THEMIS `br0` keeps a stable address. Bridge member ports stay IPv6-off. THEMIS and YUGEN firewalls allow the ICMPv6 types SLAAC needs, and every firewall allows DHCPv6 replies.
 5. **Online** – `systemd-networkd-wait-online` uses `--any --ipv4 --dns --timeout=30` (requires systemd 258 or newer). `.network` changes reload networkd with `networkctl reload` instead of restarting it. The final check waits until that same command succeeds and `resolvectl query archlinux.org` resolves. It does not use ICMP.
 
-Run after `tekne.common.os` locale setup and before roles that need network (mirrors, git clones).
+Run before OS operations that need outbound access, including mirror ranking, NTP setup, and repository cloning.
 
 ## Variables
 
@@ -18,7 +18,7 @@ Run after `tekne.common.os` locale setup and before roles that need network (mir
 |----------|-------------|
 | `network_hostname` | Uppercase hostname for conditionals |
 | `network_hostname_raw` | Case-sensitive hostname, shown in the role debug output. Network units are selected by which host the role runs on; they do not match `Host=` |
-| `network_config_hosts` | Hosts that receive WiFi/Ethernet units (vars: ASTER, YUGEN, KVM) |
+| `network_config_hosts` | Derived union of `network_wifi_hosts` and `network_ethernet_hosts`; those two lists control deployment |
 | `network_wifi_ssid` | ASTER WiFi SSID (default `esher`) |
 | `network_wifi_interface` | ASTER interface; empty = auto-detect first wireless netdev (`/sys/class/net/*/wireless`) |
 | `network_wifi_passphrase` | ASTER passphrase; defaults from vault `os_wifi_passphrase` |

@@ -1,0 +1,23 @@
+# Managed by tekne.common.ssh_config from HashiCorp Vault KV.
+# Do not edit by hand.
+
+{% for entry in ssh_config_entries %}
+Host {{ entry.host }}
+    HostName {{ entry.hostname }}
+    User {{ entry.user }}
+    Port {{ entry.port }}
+    IdentityFile {{ entry.identity_file }}
+{% if entry.identities_only %}
+    IdentitiesOnly yes
+{% endif %}
+{% if entry.forward_agent %}
+    ForwardAgent yes
+{% endif %}
+{% if entry.proxy_jump | length > 0 %}
+    ProxyJump {{ entry.proxy_jump }}
+{% endif %}
+{% for opt_key, opt_val in entry.extra_options.items() %}
+    {{ opt_key }} {{ opt_val }}
+{% endfor %}
+
+{% endfor %}

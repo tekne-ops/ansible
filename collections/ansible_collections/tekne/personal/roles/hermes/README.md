@@ -1,6 +1,6 @@
 # Hermes
 
-Ensures boto3 is available, then creates or updates the EC2 instance named `tekne-devops-hermes` from the role defaults (AMI, instance type, subnet, and security groups). AWS credentials are read from the controller environment. The SSH port moves from 22 to `45100` after boot.
+Ensures boto3 is available, then finds or creates the EC2 instance named `tekne-devops-hermes` from the role defaults. Existing instances are not updated to a new AMI, instance type, subnet, or security groups. Configuration runs only when the discovered instance is already running; a stopped existing instance is neither started nor configured. AWS credentials are read from the controller environment. The SSH port moves from 22 to `45100` after boot.
 
 This role talks to AWS. It is not part of the normal THEMIS service tag list. Apply it with `--tags hermes`.
 
@@ -14,7 +14,7 @@ This role talks to AWS. It is not part of the normal THEMIS service tag list. Ap
    - Installs sudoers files
    - Installs Docker CE from the Docker apt repository
    - Moves SSH from port 22 to 45100
-   - Disables the bootstrap admin account
+   - Removes the bootstrap admin account's SSH and sudo access
 5. **Switches** to the managed SSH account and removes bootstrap access
 
 ## Variables
@@ -38,4 +38,6 @@ This role talks to AWS. It is not part of the normal THEMIS service tag list. Ap
 
 ## Requirements
 
-`amazon.aws` and AWS credentials in the controller environment. SSH private key file must be set via `hermes_ssh_private_key_file` for initial connection.
+Requires `amazon.aws`, `ansible.posix`, and `tekne.common`. Set AWS credentials in the controller environment (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, optional `AWS_SESSION_TOKEN` and `AWS_DEFAULT_REGION`). Set `hermes_ssh_private_key_file` for the initial SSH connection.
+
+Configuration also requires personal vault variables `user_password`, `id_rsa-dvaliente`, `id_rsa.pub-dvaliente`, `id_rsa-devops`, and `id_rsa.pub-devops`. Apply it with `./playbooks/personal/hermes.sh`. AWS API calls run on the controller; subsequent host configuration runs over SSH.

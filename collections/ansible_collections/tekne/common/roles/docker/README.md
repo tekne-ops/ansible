@@ -1,6 +1,8 @@
 # Docker
 
-Installs Docker Engine, Docker Compose, and Docker Buildx on Arch. Hosts listed in `docker_daemon_json_hosts` receive `/etc/docker/daemon.json`. Every host that has the packages gets the `dockers` bridge on `192.168.75.0/24`.
+Installs Docker Engine, Docker Compose, and Docker Buildx on Arch. Enables and starts Docker. Hosts listed in `docker_daemon_json_hosts` receive `/etc/docker/daemon.json`. Every host that has the packages gets the `dockers` bridge on `192.168.75.0/24`.
+
+Every local account with UID 1000–65533 is appended to the `docker` group. That group grants control of the Docker daemon and effectively root-equivalent host access.
 
 Container DNS uses the LAN gateway and Quad9. Containers cannot use the host stub resolver at `127.0.0.53`.
 

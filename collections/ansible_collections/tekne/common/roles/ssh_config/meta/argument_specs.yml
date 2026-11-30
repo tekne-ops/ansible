@@ -1,0 +1,87 @@
+---
+argument_specs:
+  main:
+    short_description: Deploy ~/.ssh/config from HashiCorp Vault KV v2
+    description:
+      - Reads SSH host definitions from HashiCorp Vault KV v2 via the HTTP API
+        (using a Vault token or AppRole login) and renders ~/.ssh/config for
+        target users.
+    options:
+      ssh_config_vault_url:
+        description: Base URL for the HashiCorp Vault API.
+        required: false
+        type: str
+      ssh_config_vault_token:
+        description: Vault token scoped to read the SSH host KV paths.
+        required: false
+        type: str
+        no_log: true
+      ssh_config_vault_role_id:
+        description: Vault AppRole role_id used when ssh_config_vault_token is empty.
+        required: false
+        type: str
+      ssh_config_vault_secret_id:
+        description: Vault AppRole secret_id used when ssh_config_vault_token is empty.
+        required: false
+        type: str
+        no_log: true
+      ssh_config_vault_approle_mount:
+        description: Vault AppRole auth mount path.
+        required: false
+        type: str
+        default: approle
+      ssh_config_vault_mount:
+        description: KV v2 secrets engine mount name.
+        required: false
+        type: str
+        default: kv
+      ssh_config_vault_prefix:
+        description: Path prefix under the KV v2 mount containing host secrets.
+        required: false
+        type: str
+        default: secret/ssh/hosts
+      ssh_config_vault_validate_certs:
+        description: Verify TLS certificates when connecting to Vault.
+        required: false
+        type: bool
+        default: true
+      ssh_config_hosts:
+        description: Explicit host keys to fetch; empty lists all keys under ssh_config_vault_prefix.
+        required: false
+        type: list
+        elements: str
+        default: []
+      ssh_config_users:
+        description: Target users that receive ~/.ssh/config.
+        required: false
+        type: list
+        elements: dict
+        options:
+          name:
+            description: Target account username.
+            required: true
+            type: str
+          group:
+            description: Primary group for the user's .ssh directory and config file.
+            required: false
+            type: str
+      ssh_config_default_group:
+        description: Fallback group when a user entry omits group.
+        required: false
+        type: str
+        default: users
+      ssh_config_default_user:
+        description: Default SSH User when omitted in Vault.
+        required: false
+        type: str
+        default: dvaliente
+      ssh_config_default_port:
+        description: Default SSH Port when omitted in Vault.
+        required: false
+        type: int
+        default: 22
+      ssh_config_default_identity_file:
+        description: Default IdentityFile when omitted in Vault.
+        required: false
+        type: str
+        default: ~/.ssh/id_rsa

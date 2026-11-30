@@ -25,3 +25,9 @@ nftables_server_hosts:
 nftables_docker_hosts:
   - THEMIS
 bootstrap_xfce_monitors: []
+# Vault has no Let's Encrypt directory on THEMIS. HAProxy keeps one combined
+# PEM (private key + certificate), and Vault accepts the same file for both
+# tls_cert_file and tls_key_file. The certificate must include vault.tekne.sv
+# in its SAN before clients can verify the TLS connection.
+vault_tls_cert_source: /srv/docker/haproxy/tekne.sv.pem
+vault_tls_key_source: /srv/docker/haproxy/tekne.sv.pem

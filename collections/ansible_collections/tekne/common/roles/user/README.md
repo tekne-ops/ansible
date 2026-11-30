@@ -11,6 +11,7 @@ Manages system users, passwords, SSH keys, sudoers, and home-directory configura
 5. **Configures authorized_keys** from the public key.
 6. **Deploys sudoers files** to `/etc/sudoers.d/` (e.g. `sudo_dvaliente`, `sudo_devops`).
 7. **Creates home directories** (e.g. `.config/systemd/user`, `.gnupg`, `.ssh`, `bin`) and copies dotfiles (`.bashrc`, `.vimrc`, `pikaur.conf`).
+8. **Takes ownership** of each managed user's entire home directory, including existing files.
 
 ## Requirements
 
@@ -39,7 +40,7 @@ Each user in the `user_accounts` list supports:
 | Property | Required | Default | Description |
 |----------|----------|---------|-------------|
 | `name` | Yes | - | Username |
-| `groups` | Yes | - | Comma-separated secondary groups |
+| `groups` | No | empty | Comma-separated secondary groups; `devs` is always appended |
 | `shell` | No | `user_default_shell` | User's login shell |
 | `group` | No | `user_default_group` | Primary group |
 | `password` | No | `user_password` | User-specific password hash |
@@ -49,7 +50,7 @@ Each user in the `user_accounts` list supports:
 
 Created in each user's home (mode 0755 except `.gnupg`/`.ssh` 0700):
 
-- `.config/systemd/user`, `.config/autostart`, `.config/remmina`, `.config/pikaur.conf` (via copy)
+- `.config/systemd/user`, `.config/autostart`, `.config/remmina`
 - `.vim/autoload`, `.vim/bundle`, `.vim/colors`
 - `bin`, `.gnupg`, `.ssh`
 
@@ -65,7 +66,7 @@ Created in each user's home (mode 0755 except `.gnupg`/`.ssh` 0700):
 
 Vault variables `id_rsa-<user>` and `id_rsa.pub-<user>` are written to `~/.ssh/id_rsa` (mode 0600) and `~/.ssh/id_rsa.pub` (mode 0644). The public key is also installed in `~/.ssh/authorized_keys`.
 
-Sudoers files are validated with `visudo -cf %s` before deployment.
+Sudoers files are validated with `visudo -cf %s` before deployment. The role validates identity variables specifically for `dvaliente` and `devops`, and key deployment expects `id_rsa-<account>` and `id_rsa.pub-<account>` for every configured account. Overriding `user_accounts` requires supplying those variables for each new account.
 
 ## Example Playbook
 
@@ -75,11 +76,11 @@ Sudoers files are validated with `visudo -cf %s` before deployment.
     - role: tekne.common.user
       vars:
         user_accounts:
-          - name: admin
-            groups: 'wheel,docker'
-          - name: deploy
-            groups: 'deploy'
-            shell: /bin/zsh
+          - name: dvaliente
+            groups: wheel,docker
+          - name: devops
+            groups: deploy
+            shell: /bin/bash
 ```
 
 ## Tags

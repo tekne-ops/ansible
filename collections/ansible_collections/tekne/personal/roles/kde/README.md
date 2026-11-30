@@ -2,7 +2,7 @@
 
 Waits until `archlinux.org` answers, installs `plasma-meta`, `kde-applications-meta`, and `plasma-login-manager`, then enables `plasmalogin.service`.
 
-Set `kde_install_chroot_phase` (or the play variable `install_chroot_phase`) to skip the connectivity check while PID 1 is still the live ISO.
+Set `kde_install_chroot_phase` (or the play variable `install_chroot_phase`) to skip the connectivity check while PID 1 is still the live ISO. The role enables `plasmalogin.service` without starting or stopping the running service.
 
 ## Variables
 
@@ -14,4 +14,4 @@ Set `kde_install_chroot_phase` (or the play variable `install_chroot_phase`) to 
 
 ## Tags
 
-`kde`, `network`, `packages`
+`kde`, `network`, `packages`, `service`, `verify`

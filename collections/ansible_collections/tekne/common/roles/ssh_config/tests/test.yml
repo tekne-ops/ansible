@@ -1,0 +1,6 @@
+---
+- name: Test tekne.common.ssh_config
+  hosts: localhost
+  remote_user: root
+  roles:
+    - role: tekne.common.ssh_config

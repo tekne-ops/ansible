@@ -7,17 +7,17 @@ Post-install bootstrap for workstations. Installs extra packages, optionally run
 **Execution order:**
 
 1. **Network check** – Waits for connectivity (ping archlinux.org) before packages.
-    10|2. **Package installation** – Installs `bootstrap_packages` via pacman (e.g. Chrome, Zoom, VS Code, Cursor, gaming/office apps). Verifies installation.
-3. **OneDrive sync and desktop startup** (`tasks/onedrive_sync.yml`) – Only runs on hosts in `onedrive_hosts`. ASTER and YUGEN set `onedrive_hosts: []` so OneDrive install, sync, autostart, and home links are skipped. If `~/.config/onedrive/items.sqlite3` does not exist: runs the first sync with `--resync --resync-auth` inside a pseudo-terminal so the device-login prompt is flushed to the log, pauses for user authentication, and waits for sync to finish. If the database exists but `.sync_list.hash` is the `initial-hash` sentinel, runs the same repair resync. Disables boot-time service enablement and lingering so the client cannot cache "notification service unavailable" before login.
-4. **OneDrive cleanup** – On hosts not in `onedrive_hosts`: removes autostart files, stops and disables the user `onedrive.service` if present.
-5. **Symlinks** (`tasks/symlinks.yml`) – Only on hosts in `onedrive_hosts`: creates symlinks from OneDrive paths to home paths (only if source exists). Runs `bootstrap_cursor_restore` as `bootstrap_user`. Skips and warns when a symlink source is missing.
+2. **Package installation** – Installs `bootstrap_packages` via pacman (e.g. Chrome, Zoom, VS Code, Cursor, gaming/office apps). Verifies installation.
+3. **OneDrive sync and desktop startup** (`tasks/onedrive_sync.yml`) – Only runs on hosts in `onedrive_hosts`. All current personal host profiles leave it empty. Normal convergence does not pause for Microsoft authentication: when no database exists it prints instructions for the dedicated authentication play. `./playbooks/personal/onedrive-auth.sh` sets `bootstrap_onedrive_interactive=true`, starts the first sync with `--resync --resync-auth` in a pseudo-terminal, pauses for device login, and waits for completion. A database with the `initial-hash` sentinel triggers a repair resync. The role disables lingering and uses desktop startup so the client does not start before the notification service is available.
+4. **OneDrive cleanup** – On hosts outside `onedrive_hosts`: removes autostart files and stops/disables the user `onedrive.service` when an active session permits it.
+5. **Symlinks and Cursor** (`tasks/symlinks.yml`) – Creates OneDrive links only on `onedrive_hosts`, warning when a source is missing. `bootstrap_cursor_restore` runs as `bootstrap_user` whenever its script exists. SSH directory/key permission handling is independent of OneDrive host membership.
 6. **Bluetooth** (`tasks/bluetooth.yml`) – When `/etc/bluetooth/main.conf` exists, applies `bootstrap_bluetooth_config` (lineinfile) and notifies `restart bluetooth`.
 7. **XFCE** (`tasks/xfce.yml`) – Configures desktop for `bootstrap_user`: wallpaper per monitor, cursor/GTK/WM/icon themes, keyboard shortcuts (Super+t terminal, Super+b browser), workspace count, Smooth event sounds, fonts, predictable sessions (`SaveOnExit=false`), fullscreen compositor unredirect, and automatic display extension/profile activation. Uses `xfconf-query` against the active user session.
 
 ## Requirements
 
 - `tekne.common.user` run first (users exist).
-- For OneDrive sync: `onedrive_hosts` must include the hostname, `bootstrap_user`, `bootstrap_onedrive_config_dir`, `bootstrap_onedrive_binary`; first sync is **interactive** (pause for auth).
+- For OneDrive sync: `onedrive_hosts` must include the hostname. Initial authentication uses `./playbooks/personal/onedrive-auth.sh`; normal bootstrap runs do not pause.
 - For XFCE: an XFCE session and display. Tasks resolve `bootstrap_user` through `getent` and use that account's runtime directory.
 
 ## Role Variables
@@ -35,6 +35,8 @@ Post-install bootstrap for workstations. Installs extra packages, optionally run
 | `bootstrap_onedrive_binary` | `/usr/bin/onedrive` | OneDrive binary |
 | `bootstrap_onedrive_sync_options` | `--sync --download-only --verbose --resync --resync-auth` | First sync options |
 | `bootstrap_onedrive_sync_timeout` | `3600` | First sync timeout (seconds) |
+| `bootstrap_onedrive_interactive` | `false` | Pause for device login; enabled by the dedicated auth play |
+| `bootstrap_onedrive_auth_log` | `/tmp/tekne-onedrive-first-sync.log` | Interactive sync authentication log |
 | `bootstrap_bluetooth_name` | `{{ ansible_hostname \| default('BlueZ') }}` | Bluetooth device name |
 | `bootstrap_xfce_wallpaper` | Path in Pictures/Wallpapers | Wallpaper image path |
 | `bootstrap_xfce_monitors` | empty | Monitor names for wallpaper. Tekne host profiles set the outputs. |
@@ -52,9 +54,9 @@ Post-install bootstrap for workstations. Installs extra packages, optionally run
 
 **Default `bootstrap_packages`:** google-chrome, zoom, ventoy-bin, visual-studio-code-bin, cursor-bin, teams-for-linux-bin, httpfs2-2gbplus, crossover, deezer, asar, imagemagick, liblqr, omnissa-horizon-client, transmission-qt, microsoft-edge-stable-bin, ocs-url, bitwarden-bin, yubico-authenticator-bin.
 
-### vars/main.yml
+### Additional defaults
 
-- **OneDrive:** `bootstrap_onedrive_config_dir: "/home/dvaliente/.config/onedrive"` (fixed path for sync/service).
+- **OneDrive:** `bootstrap_onedrive_config_dir` follows `bootstrap_home`; `bootstrap_onedrive_interactive` selects the dedicated device-login flow.
 - **Symlinks:** `bootstrap_symlinks` – list of `src`/`dest`. Examples: Documents, notes, bashrc, Remmina, SSH config, Pictures, avatar (`.face`, `.face.icon`), `bin/asd`. SSH identity keys come from the user role. Cursor is restored by `bootstrap_cursor_restore`.
 - **Bluetooth:** `bootstrap_bluetooth_config` – list of `regexp`/`line` for `/etc/bluetooth/main.conf` (Name, AutoEnable, SessionMode, StreamMode, NameResolving, MultiProfile, ControllerMode, FastConnectable, JustWorksRepairing). `JustWorksRepairing` is `always` so a mouse can initiate Just Works pairing without a confirmation dialog. `FastConnectable` stays `false` because the Aerox 9 Bluetooth link is BLE and classic fast page scan prevents that connection.
 
@@ -70,9 +72,9 @@ Post-install bootstrap for workstations. Installs extra packages, optionally run
 
 ## Handlers
 
-The role notifies **`restart bluetooth`** after changing `/etc/bluetooth/main.conf`. The `tekne.common.os` role provides that handler when it runs before bootstrap.
+The role defines `Restart bluetooth` and notifies `restart bluetooth` after changing `/etc/bluetooth/main.conf`.
 
-## Symlinks (from vars)
+## Symlinks (from defaults)
 
 Typical links (customize via `bootstrap_symlinks`): OneDrive/Documents → ~/Documents; Documents/notes → ~/.local/share/notes; bashrc.txt → ~/.bashrc; Remmina config; SSH config; Pictures; avatar → .face / .face.icon; bin/asd from script. Cursor is restored by `/srv/code/tekne/bash/bin/restore-cursor`.
 
@@ -116,12 +118,12 @@ Tekne playbooks set `bootstrap_xfce_monitors` from `inventories/personal/host_va
 
 ## Notes
 
-- **OneDrive first sync** pauses for user authentication; follow on-screen URL/code steps.
-- OneDrive is disabled on ASTER and YUGEN via `onedrive_hosts: []`.
+- **OneDrive initial authentication** uses `./playbooks/personal/onedrive-auth.sh`; ordinary bootstrap runs print guidance instead of pausing.
+- OneDrive is disabled on ASTER, YUGEN, and KVM because `onedrive_hosts` is empty in every current profile.
 - OneDrive monitor mode starts only in XFCE after the notification service is available. The user service is intentionally not enabled at `default.target`, and lingering is intentionally disabled.
 - Symlinks are created only when the **source** exists; missing sources are reported and skipped.
 - XFCE tasks resolve `bootstrap_user` through `getent` and use that account's runtime directory; no fixed UID is assumed.
-- Ensure a `restart bluetooth` handler exists in the play (the `os` role provides it).
+- The role includes its own `Restart bluetooth` handler.
 
 ## License
 

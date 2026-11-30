@@ -1,6 +1,6 @@
 # GPU Role
 
-Installs GPU drivers and configures power management based on hostname. YUGEN gets discrete NVIDIA drivers with performance tuning. ASTER gets hybrid Intel plus NVIDIA, including PRIME. THEMIS, KVM, and HEPHAESTUS get Intel/Mesa.
+Installs GPU drivers and configures power management based on hostname. YUGEN gets discrete NVIDIA drivers with performance tuning. ASTER gets hybrid Intel plus NVIDIA, including PRIME. Every unmatched hostname falls back to Intel/Mesa; current profiles include THEMIS and KVM.
 
 ## What It Does
 
@@ -24,7 +24,8 @@ ansible-galaxy collection install community.general
 |----------|---------|-------------|
 | `gpu_nvidia_hostnames` | `[]` | Discrete NVIDIA hosts (YUGEN) |
 | `gpu_hybrid_hostnames` | `[]` | Hybrid Intel iGPU plus NVIDIA dGPU hosts (ASTER) |
-| `gpu_intel_hostnames` | `[]` | Intel/Mesa hosts (THEMIS, KVM, HEPHAESTUS) |
+| `gpu_intel_hostnames` | `[]` | Informational host list; unmatched hosts use Intel/Mesa regardless of membership |
+| `gpu_install_chroot_phase` | `install_chroot_phase` | Skip network checks and leave NVIDIA services stopped in the install chroot |
 | `gpu_nvidia_packages` | See defaults | NVIDIA packages for YUGEN and ASTER |
 | `gpu_hybrid_extra_packages` | `nvidia-prime` | Extra packages for hybrid hosts |
 | `gpu_intel_packages` | See defaults | Intel/Mesa packages for Intel and hybrid hosts |
@@ -37,13 +38,13 @@ ansible-galaxy collection install community.general
 
 Discrete NVIDIA hosts also get `/etc/modprobe.d/nvidia.conf` (`NVreg_UsePageAttributeTable=1`, and `NVreg_PreserveVideoMemoryAllocations=1` when the suspend units exist), `nvidia-persistenced`, and the NVIDIA suspend units.
 
-### Intel/Mesa Packages (THEMIS, KVM, HEPHAESTUS, and ASTER)
+### Intel/Mesa Packages (fallback hosts and ASTER)
 
 - mesa, lib32-mesa, vulkan-intel, lib32-vulkan-intel, intel-media-driver
 
 ## Dependencies
 
-None. The role classifies the hostname as `nvidia`, `hybrid`, or `intel` using `gpu_nvidia_hostnames`, `gpu_hybrid_hostnames`, and `gpu_intel_hostnames`.
+None. The role selects hybrid first, then discrete NVIDIA, and otherwise falls back to Intel/Mesa.
 
 ## Example Playbook
 
@@ -70,7 +71,7 @@ None. The role classifies the hostname as `nvidia`, `hybrid`, or `intel` using `
 |----------|----------|-------------------|
 | YUGEN | NVIDIA | NVIDIA/TKG packages + modprobe tuning + persistenced |
 | ASTER | Hybrid | NVIDIA/TKG, Intel/Mesa, and `nvidia-prime` |
-| THEMIS, KVM, HEPHAESTUS | Intel/Mesa | Mesa and Vulkan packages |
+| THEMIS, KVM, and unmatched hosts | Intel/Mesa | Mesa and Vulkan packages |
 
 ## License
 

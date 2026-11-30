@@ -2,6 +2,8 @@
 
 Host baseline used by personal and work playbooks. This collection does not depend on tekne.personal or tekne.work.
 
+Requires Ansible Core 2.19 or later. Repository CI tests `ansible.posix <3`, `community.docker <6`, and `community.general <13`.
+
 Depends on `ansible.posix`, `community.docker`, and `community.general`.
 
 ## Roles
@@ -13,6 +15,7 @@ Depends on `ansible.posix`, `community.docker`, and `community.general`.
 - `nftables` — Firewall policies (server, workstation-docker, workstation)
 - `docker` — Docker Engine, Compose, Buildx, daemon.json, dockers network
 - `libvirt` — libvirt, QEMU, dnsmasq, user groups
+- `ssh_config` — Renders `~/.ssh/config` from HashiCorp Vault KV v2
 
 ## Filters
 

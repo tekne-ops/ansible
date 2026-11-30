@@ -11,10 +11,10 @@ The image is pinned to Vault 2.2.2 by digest. The role does not use development 
 | Consul | `192.168.75.11:8500` | `consul.tekne.sv` |
 | Jenkins | `192.168.75.12:8080` | `jenkins.tekne.sv` |
 | repotekne | `192.168.75.13:80` | `repo.tekne.sv` |
-| n8n | `192.168.75.14:5678` | Docker network only |
+| n8n | `192.168.75.14:5678` | `https://n8n.tekne.sv` |
 | Vault | `192.168.75.15:8200` | `https://vault.tekne.sv` |
 
-Run `tekne.common.docker` first to create `dockers`. Run `tekne.work.haproxy` after Vault to load its backend. THEMIS's firewall allows port 8200 only from localhost and `192.168.75.0/24`; normal clients use HAProxy on port 443.
+Run `tekne.common.docker` first to create `dockers`. HAProxy is a separately managed external backend; the server playbook configures it before Vault, while `vault.sh` manages Vault and nftables without changing HAProxy. THEMIS's firewall allows port 8200 only from localhost and `192.168.75.0/24`; normal clients use HAProxy on port 443.
 
 ## What it does
 
@@ -22,7 +22,7 @@ Run `tekne.common.docker` first to create `dockers`. Run `tekne.work.haproxy` af
 - Enables TLS, the web UI, `IPC_LOCK`, and Vault's file-permission check.
 - Pins the image, network, and volumes with strict comparisons.
 - Stores encrypted Vault data under `/srv/docker/vault/file`.
-- Copies the existing Let's Encrypt full chain and private key into `/srv/docker/vault/tls` with ownership restricted to the official image's UID/GID (`100:1000`). Ansible never templates or logs the key.
+- Copies the configured certificate/key sources into `/srv/docker/vault/tls` with ownership restricted to the official image's UID/GID (`100:1000`). On THEMIS both point at HAProxy's combined PEM. Ansible never templates or logs the key.
 - Optionally initializes Vault and writes the one-time response to `/srv/docker/vault/initial-credentials.json` with mode `0600`.
 - Optionally enables a file audit device after initialization and unsealing.
 
@@ -33,6 +33,17 @@ Start the server without initialization:
 ```bash
 ./playbooks/personal/vault.sh
 ```
+
+On THEMIS the host profile already points both TLS inputs at HAProxy's combined PEM. When running on another host with the generic defaults, override both paths:
+
+```bash
+./playbooks/personal/vault.sh \
+  -e vault_tls_cert_source=/srv/docker/haproxy/tekne.sv.pem \
+  -e vault_tls_key_source=/srv/docker/haproxy/tekne.sv.pem
+```
+
+The configured certificate must be valid and issued for `vault.tekne.sv` before
+clients can verify it. A wildcard `*.tekne.sv` certificate covers that name.
 
 Initialize once:
 
@@ -64,6 +75,8 @@ The supported filesystem backend is appropriate for a durable single server, not
 | `vault_docker_ip` | `192.168.75.15` | Static address on `dockers` |
 | `vault_directory` | `/srv/docker/vault` | Config, storage, logs, and TLS parent |
 | `vault_domain` | `vault.tekne.sv` | Advertised HTTPS name |
+| `vault_api_url` | `https://vault.tekne.sv` | External API through HAProxy on port 443 |
+| `vault_cluster_url` | `https://192.168.75.15:8200` | Internal cluster/API address |
 | `vault_tls_cert_source` | `/etc/letsencrypt/live/tekne.sv/fullchain.pem` | Existing host full chain |
 | `vault_tls_key_source` | `/etc/letsencrypt/live/tekne.sv/privkey.pem` | Existing host private key |
 | `vault_initialize` | `false` | Opt-in one-time initialization |

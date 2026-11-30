@@ -68,3 +68,8 @@
   ansible.builtin.import_role:
     name: tekne.personal.hermes
   tags: [hermes]
+
+- name: Deploy SSH config from Vault
+  ansible.builtin.import_role:
+    name: tekne.common.ssh_config
+  tags: [ssh_config, never]

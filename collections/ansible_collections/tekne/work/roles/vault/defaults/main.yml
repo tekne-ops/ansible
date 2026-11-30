@@ -18,7 +18,7 @@ vault_container_group: "1000"
 vault_api_port: 8200
 vault_cluster_port: 8201
 vault_domain: vault.tekne.sv
-vault_api_url: "https://{{ vault_domain }}:{{ vault_api_port }}"
+vault_api_url: "https://{{ vault_domain }}"
 vault_cluster_url: "https://{{ vault_docker_ip }}:{{ vault_cluster_port }}"
 vault_ui: true
 vault_log_level: info

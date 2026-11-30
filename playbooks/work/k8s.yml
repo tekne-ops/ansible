@@ -20,3 +20,9 @@
   roles:
     - role: tekne.work.k8s
       tags: [k8s]
+    - role: tekne.common.ssh_config
+      vars:
+        ssh_config_users:
+          - name: "{{ ansible_user | default('devops') }}"
+            group: "{{ ansible_user | default('devops') }}"
+      tags: [ssh_config, never]

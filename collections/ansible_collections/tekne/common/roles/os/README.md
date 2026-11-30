@@ -7,14 +7,14 @@ Network configuration lives in **`tekne.common.network`** (run with tag `network
 ## What It Does
 
 1. **CPU governor** – Sets the governor in `/etc/default/cpupower-service.conf` (skipped on hosts in `os_cpupower_skip_hosts`). Enables cpupower.service on hosts in `os_cpupower_start_hosts` (YUGEN: `performance`, others: `schedutil`).
-    10|2. **irqbalance** – Enables and starts on `os_irqbalance_start_hosts` (ASTER, THEMIS); disables on `os_irqbalance_stop_hosts` (YUGEN).
+2. **irqbalance** – Enables and starts on `os_irqbalance_start_hosts` (ASTER, THEMIS); disables on `os_irqbalance_stop_hosts` (YUGEN).
 3. **fstrim** – Enables `fstrim.timer` for weekly TRIM.
 4. **Reflector** – Installs the steady-state policy at `/etc/xdg/reflector/reflector.conf` and enables `reflector.timer` only.
 5. **Locale** – Sets `LANG` in `/etc/locale.conf`, uncomments locale in `/etc/locale.gen`, runs `locale-gen` (via handler).
 6. **THEMIS services** – cronie, irqbalance, sshd (enable/start) when `os_manage_server_services` is true.
 7. **NTP** – Enables NTP with `timedatectl set-ntp true`.
 8. **Mirrors** – Ranks a mirrorlist candidate with reflector, installs it only when it contains servers, and limits pacman to five parallel downloads. Sets `NoExtract = etc/pacman.d/mirrorlist` so pacman-mirrorlist does not replace the managed list.
-9. **Tekne repos** – Clones bash, python, and the ansible repository under `/srv/code/tekne` (requires network and `git_token` in vault; run `network` role first). Adds tekne bash paths to `/etc/profile.d/tekne-bash.sh`.
+9. **Tekne repos** – Clones bash, python, and the ansible repository under `/srv/code/tekne` (requires network and `git_token` in vault; run `network` role first). Adds tekne bash paths to `/etc/profile.d/tekne-bash.sh`, normalizes ownership and directory/file modes recursively under `/srv/code`, and makes bash scripts and bin files executable.
 
 ## Handlers
 

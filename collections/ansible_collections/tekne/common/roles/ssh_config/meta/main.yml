@@ -1,0 +1,21 @@
+---
+galaxy_info:
+  author: dvaliente
+  description: Render and deploy ~/.ssh/config from HashiCorp Vault KV v2
+  namespace: tekne
+  role_name: ssh_config
+  license: MIT
+  min_ansible_version: 2.19.0
+  standalone: false
+  platforms:
+    - name: ArchLinux
+      versions:
+        - all
+    - name: Debian
+      versions:
+        - all
+  galaxy_tags:
+    - ssh
+    - vault
+    - security
+dependencies: []

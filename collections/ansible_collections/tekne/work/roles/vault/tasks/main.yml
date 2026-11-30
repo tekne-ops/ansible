@@ -4,8 +4,8 @@
   ansible.builtin.file:
     path: "{{ item.path }}"
     state: directory
-    owner: "{{ root if item.path == vault_directory else vault_container_user }}"
-    group: "{{ root if item.path == vault_directory else vault_container_group }}"
+    owner: "{{ 'root' if item.path == vault_directory else vault_container_user }}"
+    group: "{{ 'root' if item.path == vault_directory else vault_container_group }}"
     mode: "{{ item.mode }}"
   loop:
     - { path: "{{ vault_directory }}", mode: "0751" }
@@ -19,7 +19,7 @@
     - vault
     - config
 
-- name: Require Vault TLS certificate files
+- name: Check Vault TLS certificate files
   ansible.builtin.stat:
     path: "{{ item }}"
     follow: true
@@ -27,7 +27,21 @@
     - "{{ vault_tls_cert_source }}"
     - "{{ vault_tls_key_source }}"
   register: vault_tls_files
-  failed_when: not item.stat.exists or not item.stat.isreg
+  tags:
+    - vault
+    - config
+    - tls
+
+- name: Require Vault TLS certificate files
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+      - item.stat.isreg
+    fail_msg: "Vault TLS material is missing or not a regular file: {{ item.item }}"
+    quiet: true
+  loop: "{{ vault_tls_files.results }}"
+  loop_control:
+    label: "{{ item.item }}"
   tags:
     - vault
     - config
@@ -73,7 +87,7 @@
       - server
     state: started
     restart_policy: unless-stopped
-    cap_add:
+    capabilities:
       - IPC_LOCK
     ulimits:
       - memlock:-1:-1

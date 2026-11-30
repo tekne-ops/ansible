@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 COLLECTIONS = ROOT / "collections" / "ansible_collections" / "tekne"
 
-COMMON = {"user", "hostname", "network", "os", "nftables", "docker", "libvirt"}
+COMMON = {"user", "hostname", "network", "os", "nftables", "docker", "libvirt", "ssh_config"}
 PERSONAL = {
     "bootstrap",
     "gaming",

@@ -64,7 +64,7 @@
   ansible.builtin.debug:
     msg: >-
       OneDrive has no local database. This run does not prompt for Microsoft
-      sign-in. Run playbooks/onedrive-auth.sh once, then converge again.
+      sign-in. Run ./playbooks/personal/onedrive-auth.sh once, then converge again.
   when:
     - not bootstrap_onedrive_db_check.stat.exists
     - not (bootstrap_onedrive_interactive | bool)

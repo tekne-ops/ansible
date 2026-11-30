@@ -2,6 +2,8 @@
 
 Desktop, audio, gaming, and homelab service roles. A personal playbook may call a tekne.work role. This collection does not depend on tekne.work.
 
+Requires Ansible Core 2.19 or later. Repository CI tests `ansible.posix <3`, `community.docker <6`, and `community.general <13`.
+
 Depends on `tekne.common`, `amazon.aws`, `ansible.posix`, `community.docker`, and `community.general`.
 
 ## Roles

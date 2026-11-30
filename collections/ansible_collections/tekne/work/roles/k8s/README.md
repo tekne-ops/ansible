@@ -1,20 +1,20 @@
 # k8s
 
-Prepares Debian hosts for Kubernetes: apt prerequisites, `pkgs.k8s.io` repository (default **v1.36**), `kubelet` / `kubeadm` / `kubectl` (held), then upstream **containerd**, **runc**, and **CNI** binaries. **kubelet** and **containerd** are enabled but not started.
+Prepares Debian hosts for Kubernetes: apt prerequisites, `pkgs.k8s.io` repository (default **v1.36**), `kubelet` / `kubeadm` / `kubectl` (held), then upstream **containerd**, **runc**, and **CNI** binaries. **kubelet** is enabled without changing runtime state; **containerd** is enabled and started.
 
 ## Binary runtime (`tasks/containerd_runtime.yml`)
 
 After kubelet is enabled, the role (by default):
 
 1. Extracts [containerd v2.3.1](https://github.com/containerd/containerd/releases/download/v2.3.1/containerd-2.3.1-linux-amd64.tar.gz) under `/usr/local`
-2. Installs the upstream [containerd.service](https://raw.githubusercontent.com/containerd/containerd/main/containerd.service) unit to `/usr/local/lib/systemd/system/containerd.service`
-3. Runs `systemd` daemon-reload and enables `containerd` (does not start it)
+2. Installs the [pinned containerd.service](https://raw.githubusercontent.com/containerd/containerd/64b425cf570b3b8dd1d4cc46da7c1fce65c6651a/containerd.service) unit to `/usr/local/lib/systemd/system/containerd.service`
+3. Runs `systemd` daemon-reload and enables `containerd`; kubeadm setup starts it
 4. Installs [runc v1.4.2](https://github.com/opencontainers/runc/releases/download/v1.4.2/runc.amd64) to `/usr/local/sbin/runc`
 5. Extracts [CNI plugins v1.9.1](https://github.com/containernetworking/plugins/releases/download/v1.9.1/cni-plugins-linux-amd64-v1.9.1.tgz) into `/opt/cni/bin`
 6. Writes `/usr/local/bin/containerd config default` to `/etc/containerd/config.toml`
 7. Sets `SystemdCgroup = true` and inserts `sandbox_image = "registry.k8s.io/pause:3.10"` after `enable_tls_streaming`, then restarts `containerd`
 
-Disable with `k8s_install_containerd_binary: false`. Versions and URLs are in `defaults/main.yml`.
+Disable with `k8s_install_containerd_binary: false`. Versions and URLs are in `defaults/main.yml`; runtime downloads are checksum-pinned.
 
 ## kubeadm init (`tasks/kubeadm_init.yml`)
 
@@ -38,7 +38,7 @@ Imported from `main.yml` immediately after **Initialize Kubernetes control plane
 1. `kubectl apply -f` [tigera-operator.yaml](https://raw.githubusercontent.com/projectcalico/calico/v3.32.0/manifests/tigera-operator.yaml)
 2. Wait until `kubectl get crds` lists `installations.operator.tigera.io` and `apiservers.operator.tigera.io`
 3. `kubectl apply -f` [custom-resources.yaml](https://raw.githubusercontent.com/projectcalico/calico/v3.32.0/manifests/custom-resources.yaml)
-4. Wait for `tigera-operator` pod Ready (non-fatal verification)
+4. Wait for `tigera-operator` pod Ready; timeout fails the role (default wait budget 300 seconds)
 
 Apply custom-resources alone: `--tags k8s-calico-custom --limit k8s-mstr00`
 
@@ -59,7 +59,7 @@ kubeadm join --token <token> <control-plane-host>:6443 --discovery-token-ca-cert
 Skips nodes that already have `/etc/kubernetes/kubelet.conf`.
 
 ```bash
-ansible-playbook playbooks/k8s.yml -i inventories/k8s/hosts.yml --tags k8s-kubeadm-join --limit k8s_workers
+ansible-playbook playbooks/work/k8s.yml -i inventories/work/hosts.yml --tags k8s-kubeadm-join --limit k8s_workers
 ```
 
 ## Cluster verification (`tasks/cluster_verify.yml`)
@@ -74,7 +74,7 @@ Final step on the **control plane** (`k8s-mstr00`), when `k8s_run_cluster_verify
 - `kubectl cluster-info`
 
 ```bash
-ansible-playbook playbooks/k8s.yml -i inventories/k8s/hosts.yml --tags k8s-verify --limit k8s-mstr00
+ansible-playbook playbooks/work/k8s.yml -i inventories/work/hosts.yml --tags k8s-verify --limit k8s-mstr00
 ```
 
 ## Requirements
@@ -93,7 +93,7 @@ ansible-playbook playbooks/k8s.yml -i inventories/k8s/hosts.yml --tags k8s-verif
 ```
 
 ```bash
-ansible-playbook playbooks/k8s.yml -i inventories/k8s/hosts.yml
+ansible-playbook playbooks/work/k8s.yml -i inventories/work/hosts.yml
 ```
 
 ## Tags
@@ -102,6 +102,7 @@ ansible-playbook playbooks/k8s.yml -i inventories/k8s/hosts.yml
 - `k8s-apt` — repositories and cache
 - `k8s-packages` — install and hold
 - `k8s-containerd` — binary containerd, runc, CNI
+- `k8s-sysctl`, `k8s-runc`, `k8s-cni`, `k8s-containerd-config` — corresponding runtime configuration stages
 - `k8s-services` — kubelet enable; containerd daemon-reload and enable
 - `k8s-kubeadm` — control plane init and join token capture
 - `k8s-kubeadm-join` — join worker nodes to the cluster

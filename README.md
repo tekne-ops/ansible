@@ -68,9 +68,30 @@ From the repo root on a live ISO:
 ./install/arch-install.sh --vault-password-file ~/.vault_pass ASTER
 ```
 
-The installer copies this checkout into the target. It does not clone a second collections repository.
+Run the installer as root from an Arch live environment. It detects THEMIS, ASTER, YUGEN, or KVM from the hostname/DMI, or accepts an explicit profile. A full installation securely erases NVMe user data, repartitions the selected disks, and creates new filesystems. Confirmation requires typing the exact hostname.
+
+Useful options are `--dry-run`, `--skip-network-wait`, `--vault-password-file PATH`, and `--from-task N` (0–9). Resume skips the destroy confirmation and is not a safe general rerun mode. Logs default to `/var/log/arch-install.log`.
+
+The installer stages this exact checkout under `/media/ansible`, installs third-party collections, runs the profile's chroot tags with `install_chroot_phase=true`, and prints the required post-reboot maintenance command. ASTER live Wi-Fi is connected before partitioning but deliberately not reconnected inside the chroot. With a vault password file, the installer validates `user_password` (and `git_token` on THEMIS), stages the password file temporarily with mode `0600`, and removes it during cleanup.
 
 Host profiles are defined in `install/profiles/hosts.json` (single source of truth). The installer uses `install/lib/tekne_profiles.py` to load them into bash associative arrays.
+
+| Host | Storage |
+|------|---------|
+| THEMIS | F2FS ROOT, DOCKER, and CACHE volumes |
+| ASTER | ext4 ROOT and XFS HOME |
+| YUGEN | ext4 ROOT, XFS GAMES at `/home/dvaliente/Games`, and XFS HOME |
+| KVM | virtio F2FS ROOT and HOME |
+
+The ESP is 1024 MiB and the final partition reserves 4 MiB. CPU vendor detection selects Intel or AMD microcode. UKI generation runs after Ansible so the final boot image includes all installed hooks. Plymouth uses the `bgrt` theme to retain the firmware logo through boot and shutdown/restart. The installer replaces existing `BOOT` firmware entries and cleans up temporary mounts on exit.
+
+### Autoinstall rendering
+
+`install/render_autoinstall.py` renders a separate Ubuntu autoinstall template. Supply an existing template with `--template`; the default `install/autoinstall.yaml` is not committed. Vault input defaults to the legacy `vars/vault.yml` path, so pass `--vault-file` when using the personal inventory vault. See `--help` for password-hash, Wi-Fi, authorized-key, and output options.
+
+Rendering requires PyYAML and `ansible-vault` for vault input. It refuses unresolved `REPLACE_WITH_*` tokens, `CHANGE_ME`, empty/multiline/quoted replacement values, and writes output atomically with mode `0600`.
+
+`install/efi.sh` is a legacy ASTER-specific manual recovery helper for `/dev/nvme0n1p1`. It directly modifies firmware boot entries and is superseded by the UKI finalization in `arch-install.sh`; it is not part of the normal installation path.
 
 ## Testing
 
@@ -90,4 +111,6 @@ python3 tests/test_hardening.py
 | YUGEN | Desktop | Discrete NVIDIA, XFCE, LightDM, gaming, Docker, libvirt |
 | KVM | VM | Intel/Mesa, minimal workstation |
 
-ASTER and YUGEN do not install OneDrive (`onedrive_hosts: []`).
+OneDrive is disabled by default on ASTER, YUGEN, and KVM (`onedrive_hosts: []`). Enabling it requires adding the hostname to `onedrive_hosts` and including `onedrive` in that host's maintenance tags. Initial authentication uses `./playbooks/personal/onedrive-auth.sh`.
+
+The test commands cover profile policy, safe autoinstall rendering, collection layout, and declarative hardening. They do not perform full playbook convergence or exercise disk installation, UKI generation, AWS, OneDrive login, or Vault initialization. Role-level test assets also exist under each collection's `roles/*/tests` directories.

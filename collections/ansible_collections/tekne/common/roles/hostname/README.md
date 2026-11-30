@@ -12,7 +12,7 @@ Use this role when other roles need a stable hostname that matches `/etc/hostnam
 
 ## Requirements
 
-Fact caching must be enabled in `ansible.cfg`:
+The role works without fact caching. Enable it only when `cached_hostname` must persist across separate Ansible runs:
 
 ```ini
 [defaults]

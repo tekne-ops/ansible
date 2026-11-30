@@ -102,15 +102,15 @@ argument_specs:
         type: bool
         default: false
       network_dns_servers:
-        description: The dns servers value for the network role.
+        description: Pinned strict DoT resolvers. Cloudflare for Families followed by AdGuard.
         required: false
         type: list
         elements: str
         default:
-          - 9.9.9.9#dns.quad9.net
-          - 149.112.112.112#dns.quad9.net
-          - 8.8.8.8#dns.google
-          - 8.8.4.4#dns.google
+          - 1.1.1.3
+          - 1.0.0.3
+          - 94.140.14.14
+          - 94.140.15.15
       network_dns_fallback:
         description: The dns fallback value for the network role.
         required: false

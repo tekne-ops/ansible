@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: MIT-0
+---
+# vault.tekne.sv goes through HAProxy on THEMIS, so every LAN host can reach it.
+# 192.168.75.15:8200 is only routable from THEMIS itself.
+ssh_config_vault_url: "{{ lookup('env', 'VAULT_ADDR') | default('https://vault.tekne.sv', true) }}"
+ssh_config_vault_token: "{{ lookup('env', 'VAULT_TOKEN') | default('', true) }}"
+ssh_config_vault_role_id: "{{ lookup('env', 'VAULT_ROLE_ID') | default(role_id | default(''), true) }}"
+ssh_config_vault_secret_id: "{{ lookup('env', 'VAULT_SECRET_ID') | default(secret_id | default(''), true) }}"
+ssh_config_vault_approle_mount: approle
+ssh_config_vault_mount: kv
+ssh_config_vault_prefix: secret/ssh/hosts
+ssh_config_vault_validate_certs: true
+
+# List of host keys under <ssh_config_vault_mount>/data/<ssh_config_vault_prefix>/<host>.
+# Leave empty to automatically list all keys under <ssh_config_vault_prefix>.
+ssh_config_hosts: []
+
+# Target users that receive ~/.ssh/config. Override per-inventory or per-play.
+ssh_config_users:
+  - name: dvaliente
+    group: users
+ssh_config_default_group: users
+
+# Default values when an entry in Vault omits optional fields.
+ssh_config_default_user: dvaliente
+ssh_config_default_port: 22
+ssh_config_default_identity_file: ~/.ssh/id_rsa
