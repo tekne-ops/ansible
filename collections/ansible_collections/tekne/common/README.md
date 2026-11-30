@@ -15,7 +15,7 @@ Depends on `ansible.posix`, `community.docker`, and `community.general`.
 - `nftables` — Firewall policies (server, workstation-docker, workstation)
 - `docker` — Docker Engine, Compose, Buildx, daemon.json, dockers network
 - `libvirt` — libvirt, QEMU, dnsmasq, user groups
-- `ssh_config` — Renders `~/.ssh/config` from HashiCorp Vault KV v2
+- `ssh_config` — Renders `~/.ssh/config` from HashiCorp Vault KV v2 (token or AppRole; opt-in via `--tags ssh_config`)
 
 ## Filters
 

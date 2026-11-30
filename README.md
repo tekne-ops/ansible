@@ -50,7 +50,7 @@ Work Kubernetes nodes:
 ansible-playbook playbooks/work/k8s.yml -i inventories/work/hosts.yml
 ```
 
-`./playbooks/personal/workstation.sh` reads the host profile in `install/profiles/hosts.json` and selects the playbook, inventory, and tags.
+`./playbooks/personal/workstation.sh` reads the host profile in `install/profiles/hosts.json` and selects the playbook, inventory, and maintenance tags. Passing `--tags` yourself replaces those maintenance tags instead of OR’ing with them. Opt-in roles such as `ssh_config` use `--tags ssh_config --ask-vault-pass`.
 
 ## Vault
 
@@ -73,6 +73,8 @@ Run the installer as root from an Arch live environment. It detects THEMIS, ASTE
 Useful options are `--dry-run`, `--skip-network-wait`, `--vault-password-file PATH`, and `--from-task N` (0–9). Resume skips the destroy confirmation and is not a safe general rerun mode. Logs default to `/var/log/arch-install.log`.
 
 The installer stages this exact checkout under `/media/ansible`, installs third-party collections, runs the profile's chroot tags with `install_chroot_phase=true`, and prints the required post-reboot maintenance command. ASTER live Wi-Fi is connected before partitioning but deliberately not reconnected inside the chroot. With a vault password file, the installer validates `user_password` (and `git_token` on THEMIS), stages the password file temporarily with mode `0600`, and removes it during cleanup.
+
+Workstation chroot tags include `ssh_config`, so task 9 writes `~/.ssh/config` from HashiCorp Vault KV while the live ISO still has network. That preflight also requires non-empty Ansible Vault `role_id` and `secret_id`. THEMIS omits `ssh_config` from chroot tags because Vault is not running yet; after Vault is online, run `./playbooks/personal/server.sh --tags ssh_config --ask-vault-pass`.
 
 Host profiles are defined in `install/profiles/hosts.json` (single source of truth). The installer uses `install/lib/tekne_profiles.py` to load them into bash associative arrays.
 

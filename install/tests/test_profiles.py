@@ -45,6 +45,16 @@ class InstallProfilesTest(unittest.TestCase):
                 )
                 self.assertTrue(profile_path.is_file())
 
+    def test_workstation_chroot_writes_ssh_config_from_vault(self) -> None:
+        # Workstations reach HashiCorp Vault on THEMIS during the live-ISO
+        # chroot. THEMIS itself cannot: Vault is not running yet in chroot.
+        for hostname in ("ASTER", "YUGEN", "KVM"):
+            with self.subTest(hostname=hostname):
+                tags = self.data["hosts"][hostname]["chroot_ansible_tags"]
+                self.assertIn("ssh_config", tags)
+                self.assertLess(tags.index("user"), tags.index("ssh_config"))
+        self.assertNotIn("ssh_config", self.data["hosts"]["THEMIS"]["chroot_ansible_tags"])
+
     def test_host_packages_do_not_repeat_base_packages(self) -> None:
         base = set(self.data["global"]["pacstrap_base_packages"])
         for hostname, profile in self.data["hosts"].items():

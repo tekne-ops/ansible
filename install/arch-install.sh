@@ -579,9 +579,15 @@ require_vault_vars() {
     local vault_file="${ANSIBLE_ROOT}/inventories/personal/group_vars/all/vault.yml"
     local content
 
+    local tags="${HOST_CHROOT_ANSIBLE_TAGS[$host]:-}"
+    local need_ssh_config=0
+    [[ ",${tags}," == *",ssh_config,"* ]] && need_ssh_config=1
+
     if ((DRY_RUN)); then
         log DRY-RUN "require_vault_vars: decrypt ${vault_file} and check user_password$(
             [[ "$host" == THEMIS ]] && printf ' + git_token'
+        )$(
+            ((need_ssh_config)) && printf ' + role_id/secret_id (HashiCorp Vault AppRole for ssh_config)'
         )"
         return 0
     fi
@@ -610,6 +616,17 @@ require_vault_vars() {
         fi
         if ! grep -qE '^git_token: +[^[:space:]]' <<<"$content"; then
             die "Vault git_token is empty (required for THEMIS --tags os)"
+        fi
+    fi
+
+    # ssh_config reads HashiCorp Vault over the live ISO network during chroot.
+    # AppRole defaults fall back to Ansible Vault vars role_id / secret_id.
+    if ((need_ssh_config)); then
+        if ! grep -qE '^role_id: +[^[:space:]]' <<<"$content"; then
+            die "Vault missing non-empty role_id (required for --tags ssh_config AppRole)"
+        fi
+        if ! grep -qE '^secret_id: +[^[:space:]]' <<<"$content"; then
+            die "Vault missing non-empty secret_id (required for --tags ssh_config AppRole)"
         fi
     fi
 
@@ -1672,6 +1689,10 @@ Pipeline tasks (use --from-task N):
 After reboot (second Ansible phase):
   ASTER/YUGEN/KVM/THEMIS  cd /media/ansible && ./playbooks/personal/workstation.sh
   THEMIS                  ./playbooks/personal/server.sh is the same runner, restricted to THEMIS
+
+  Workstation chroot tags already run ssh_config (writes ~/.ssh/config from HashiCorp Vault).
+  THEMIS: after Vault is up/unsealed and KV hosts exist:
+    ./playbooks/personal/server.sh --tags ssh_config --ask-vault-pass
 EOF
 }
 
