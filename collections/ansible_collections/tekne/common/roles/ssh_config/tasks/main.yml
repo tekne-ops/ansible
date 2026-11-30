@@ -67,11 +67,17 @@
 
 - name: Resolve SSH config host list
   ansible.builtin.set_fact:
+    # Use ['keys'] — .keys is Python's dict.keys method in Jinja.
     ssh_config_resolved_hosts: >-
       {{
         ssh_config_hosts
         if (ssh_config_hosts | length > 0)
-        else (ssh_config_vault_list.json.data.keys | default([]) | reject('search', '/$') | list | sort)
+        else (
+          ssh_config_vault_list.json.data['keys'] | default([])
+          | reject('search', '/$')
+          | list
+          | sort
+        )
       }}
   tags:
     - ssh_config
