@@ -160,7 +160,49 @@
     - tekne_bash
     - srv_code
 
-- name: Clone tekne bash repository into /srv/code/tekne/bash
+# Clone or fast-forward only when the dest is missing or clean. Local edits under
+# /srv/code/tekne/* must not fail the play (force=false would) or be wiped (force=true).
+- name: Stat tekne bash git checkout
+  ansible.builtin.stat:
+    path: /srv/code/tekne/bash/.git
+  register: os_bash_git
+  when: os_clone_tekne_repos | bool
+  tags:
+    - os
+    - tekne_bash
+
+- name: Check whether tekne bash checkout is dirty
+  ansible.builtin.command:
+    argv:
+      - git
+      - -C
+      - /srv/code/tekne/bash
+      - -c
+      - core.filemode=false
+      - status
+      - --porcelain
+  register: os_bash_dirty
+  changed_when: false
+  failed_when: false
+  when:
+    - os_clone_tekne_repos | bool
+    - os_bash_git.stat.exists | default(false)
+  tags:
+    - os
+    - tekne_bash
+
+- name: Skip dirty tekne bash checkout
+  ansible.builtin.debug:
+    msg: "Skipping update of /srv/code/tekne/bash: local modifications present."
+  when:
+    - os_clone_tekne_repos | bool
+    - os_bash_git.stat.exists | default(false)
+    - (os_bash_dirty.stdout | default('')) | length > 0
+  tags:
+    - os
+    - tekne_bash
+
+- name: Clone or update tekne bash repository into /srv/code/tekne/bash
   ansible.builtin.git:
     repo: https://github.com/tekne-ops/bash
     dest: /srv/code/tekne/bash
@@ -170,13 +212,60 @@
     GIT_CONFIG_COUNT: "1"
     GIT_CONFIG_KEY_0: http.https://github.com/.extraheader
     GIT_CONFIG_VALUE_0: "Authorization: Basic {{ ('x-access-token:' ~ git_token) | b64encode }}"
+  config:
+    # The role chmods every file after clone (0664, dirs 0775), so drop git's file-mode check.
+    core.filemode: "false"
   no_log: true
-  when: os_clone_tekne_repos | bool
+  when:
+    - os_clone_tekne_repos | bool
+    - >-
+      not (os_bash_git.stat.exists | default(false))
+      or ((os_bash_dirty.stdout | default('')) | length == 0)
   tags:
     - os
     - tekne_bash
 
-- name: Clone tekne python repository into /srv/code/tekne/python
+- name: Stat tekne python git checkout
+  ansible.builtin.stat:
+    path: /srv/code/tekne/python/.git
+  register: os_python_git
+  when: os_clone_tekne_repos | bool
+  tags:
+    - os
+    - tekne_python
+
+- name: Check whether tekne python checkout is dirty
+  ansible.builtin.command:
+    argv:
+      - git
+      - -C
+      - /srv/code/tekne/python
+      - -c
+      - core.filemode=false
+      - status
+      - --porcelain
+  register: os_python_dirty
+  changed_when: false
+  failed_when: false
+  when:
+    - os_clone_tekne_repos | bool
+    - os_python_git.stat.exists | default(false)
+  tags:
+    - os
+    - tekne_python
+
+- name: Skip dirty tekne python checkout
+  ansible.builtin.debug:
+    msg: "Skipping update of /srv/code/tekne/python: local modifications present."
+  when:
+    - os_clone_tekne_repos | bool
+    - os_python_git.stat.exists | default(false)
+    - (os_python_dirty.stdout | default('')) | length > 0
+  tags:
+    - os
+    - tekne_python
+
+- name: Clone or update tekne python repository into /srv/code/tekne/python
   ansible.builtin.git:
     repo: https://github.com/tekne-ops/python
     dest: /srv/code/tekne/python
@@ -186,8 +275,15 @@
     GIT_CONFIG_COUNT: "1"
     GIT_CONFIG_KEY_0: http.https://github.com/.extraheader
     GIT_CONFIG_VALUE_0: "Authorization: Basic {{ ('x-access-token:' ~ git_token) | b64encode }}"
+  config:
+    # The role chmods every file after clone (0664, dirs 0775), so drop git's file-mode check.
+    core.filemode: "false"
   no_log: true
-  when: os_clone_tekne_repos | bool
+  when:
+    - os_clone_tekne_repos | bool
+    - >-
+      not (os_python_git.stat.exists | default(false))
+      or ((os_python_dirty.stdout | default('')) | length == 0)
   tags:
     - os
     - tekne_python
@@ -204,7 +300,47 @@
     - os
     - tekne_ansible
 
-- name: Clone the ansible repository into /srv/code/tekne/ansible
+- name: Stat tekne ansible git checkout
+  ansible.builtin.stat:
+    path: /srv/code/tekne/ansible/.git
+  register: os_ansible_git
+  when: os_clone_tekne_repos | bool
+  tags:
+    - os
+    - tekne_ansible
+
+- name: Check whether tekne ansible checkout is dirty
+  ansible.builtin.command:
+    argv:
+      - git
+      - -C
+      - /srv/code/tekne/ansible
+      - -c
+      - core.filemode=false
+      - status
+      - --porcelain
+  register: os_ansible_dirty
+  changed_when: false
+  failed_when: false
+  when:
+    - os_clone_tekne_repos | bool
+    - os_ansible_git.stat.exists | default(false)
+  tags:
+    - os
+    - tekne_ansible
+
+- name: Skip dirty tekne ansible checkout
+  ansible.builtin.debug:
+    msg: "Skipping update of /srv/code/tekne/ansible: local modifications present."
+  when:
+    - os_clone_tekne_repos | bool
+    - os_ansible_git.stat.exists | default(false)
+    - (os_ansible_dirty.stdout | default('')) | length > 0
+  tags:
+    - os
+    - tekne_ansible
+
+- name: Clone or update the ansible repository into /srv/code/tekne/ansible
   ansible.builtin.git:
     repo: https://github.com/tekne-ops/ansible
     dest: /srv/code/tekne/ansible
@@ -214,8 +350,15 @@
     GIT_CONFIG_COUNT: "1"
     GIT_CONFIG_KEY_0: http.https://github.com/.extraheader
     GIT_CONFIG_VALUE_0: "Authorization: Basic {{ ('x-access-token:' ~ git_token) | b64encode }}"
+  config:
+    # The role chmods every file after clone (0664, dirs 0775), so drop git's file-mode check.
+    core.filemode: "false"
   no_log: true
-  when: os_clone_tekne_repos | bool
+  when:
+    - os_clone_tekne_repos | bool
+    - >-
+      not (os_ansible_git.stat.exists | default(false))
+      or ((os_ansible_dirty.stdout | default('')) | length == 0)
   tags:
     - os
     - tekne_ansible
