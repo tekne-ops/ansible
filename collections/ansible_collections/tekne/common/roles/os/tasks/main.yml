@@ -208,13 +208,13 @@
     dest: /srv/code/tekne/bash
     version: main
     force: false
+    # The role chmods every file after clone (0664, dirs 0775), so drop git's file-mode check.
+    config:
+      core.filemode: "false"
   environment:
     GIT_CONFIG_COUNT: "1"
     GIT_CONFIG_KEY_0: http.https://github.com/.extraheader
     GIT_CONFIG_VALUE_0: "Authorization: Basic {{ ('x-access-token:' ~ git_token) | b64encode }}"
-  config:
-    # The role chmods every file after clone (0664, dirs 0775), so drop git's file-mode check.
-    core.filemode: "false"
   no_log: true
   when:
     - os_clone_tekne_repos | bool
@@ -271,13 +271,13 @@
     dest: /srv/code/tekne/python
     version: main
     force: false
+    # The role chmods every file after clone (0664, dirs 0775), so drop git's file-mode check.
+    config:
+      core.filemode: "false"
   environment:
     GIT_CONFIG_COUNT: "1"
     GIT_CONFIG_KEY_0: http.https://github.com/.extraheader
     GIT_CONFIG_VALUE_0: "Authorization: Basic {{ ('x-access-token:' ~ git_token) | b64encode }}"
-  config:
-    # The role chmods every file after clone (0664, dirs 0775), so drop git's file-mode check.
-    core.filemode: "false"
   no_log: true
   when:
     - os_clone_tekne_repos | bool
@@ -346,13 +346,13 @@
     dest: /srv/code/tekne/ansible
     version: main
     force: false
+    # The role chmods every file after clone (0664, dirs 0775), so drop git's file-mode check.
+    config:
+      core.filemode: "false"
   environment:
     GIT_CONFIG_COUNT: "1"
     GIT_CONFIG_KEY_0: http.https://github.com/.extraheader
     GIT_CONFIG_VALUE_0: "Authorization: Basic {{ ('x-access-token:' ~ git_token) | b64encode }}"
-  config:
-    # The role chmods every file after clone (0664, dirs 0775), so drop git's file-mode check.
-    core.filemode: "false"
   no_log: true
   when:
     - os_clone_tekne_repos | bool
